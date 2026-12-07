@@ -598,12 +598,106 @@ function persist(){
   saveTimer=setTimeout(()=>{
     saveState = saveNow() ? 'saved' : 'error';
     paintSaveState();
+    if(saveState==='saved' && typeof SYNC!=='undefined' && SYNC.token) scheduleSyncPush();
   }, 350);
 }
 function paintSaveState(){
   const el=$('#savestate'); if(!el) return;
   el.textContent = saveState==='pending' ? '保存中…' : saveState==='saved' ? '已自动保存' : saveState==='error' ? (STORAGE_OK?'保存失败':'当前浏览器无法本地保存，请勿关闭页面并及时导出') : '';
   el.style.color = saveState==='error' ? 'var(--red)' : '';
+}
+
+/* ---------- 云端同步（GitHub 私有仓库 data.json，多台设备自动合并） ---------- */
+const SYNC_LS = 'qiuHealth.sync.v1';
+const SYNC_REPO_DEF = 'wenqiwangwang-cell/health-data-sync';
+function loadSync(){
+  const d={token:'',repo:SYNC_REPO_DEF,auto:true,settingsAt:0,lastPush:0,lastPull:0,lastErr:'',lastMsg:''};
+  try{ return Object.assign(d, JSON.parse(localStorage.getItem(SYNC_LS)||'{}')); }
+  catch(e){ return d; }
+}
+let SYNC = loadSync();
+function saveSync(){ try{ localStorage.setItem(SYNC_LS, JSON.stringify(SYNC)); }catch(e){} }
+function stampSettings(){ SYNC.settingsAt=Date.now(); }
+let syncBusy=false, syncPushTimer=null;
+function ghApi(path, opts){
+  opts=opts||{};
+  return fetch('https://api.github.com'+path, {
+    method: opts.method||'GET',
+    headers:{ 'Accept':'application/vnd.github+json', 'Authorization':'Bearer '+SYNC.token, 'Content-Type':'application/json' },
+    body: opts.body
+  });
+}
+function b64e(s){ return btoa(unescape(encodeURIComponent(s))); }
+function b64d(s){ return decodeURIComponent(escape(atob(String(s).replace(/\n/g,'')))); }
+/* 云端数据合并进本地：按 updatedAt 新者胜 */
+function mergeRemote(remote){
+  let changed=false;
+  const recs=remote.records||{};
+  for(const d in recs){
+    if(!recs[d]||!recs[d].date) continue;
+    const rr=migrate(JSON.parse(JSON.stringify(recs[d])));
+    const lr=DB.records[d];
+    if(!lr || (rr.updatedAt||0)>(lr.updatedAt||0)){ DB.records[d]=rr; changed=true; }
+  }
+  if(remote.settings && (remote.settingsAt||0)>(SYNC.settingsAt||0)){
+    const st=Object.assign({},DEFAULT_SETTINGS,remote.settings);
+    st.base=Object.assign({},BASE_FIELDS,(remote.settings&&remote.settings.base)||{});
+    DB.settings=st; SYNC.settingsAt=remote.settingsAt||Date.now(); changed=true;
+  }
+  return changed;
+}
+function paintSyncState(){
+  const hint=$('#syncHint'); if(!hint) return;
+  const sub=$('#syncSub');
+  if(sub) sub.textContent = syncBusy ? '同步中…' : (SYNC.token ? (SYNC.lastErr?'同步异常':'已连接') : '未配置');
+  if(SYNC.lastErr){ hint.innerHTML='<span style="color:var(--red)">'+esc(SYNC.lastErr)+'</span>'; return; }
+  const f=t=>{ if(!t) return '从未'; const d=new Date(t); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  hint.innerHTML = syncBusy ? '正在同步…' :
+    '上次同步：'+f(Math.max(SYNC.lastPush||0,SYNC.lastPull||0))+(SYNC.lastMsg?' · '+esc(SYNC.lastMsg):'');
+}
+async function syncNow(manual){
+  if(syncBusy) return;
+  if(!SYNC.token){ if(manual) alert('请先在“访问令牌”框里粘贴令牌'); return; }
+  syncBusy=true; SYNC.lastErr=''; SYNC.lastMsg=''; paintSyncState();
+  try{
+    let sha=null, remote=null;
+    const r1=await ghApi('/repos/'+SYNC.repo+'/contents/data.json');
+    if(r1.status===200){
+      const j=await r1.json(); sha=j.sha;
+      try{ remote=JSON.parse(b64d(j.content)); }catch(e){ remote=null; }
+    }else if(r1.status!==404){
+      if(r1.status===401) throw new Error('令牌无效或已过期，请重新生成并粘贴');
+      if(r1.status===403) throw new Error('没有访问权限，令牌需要 repo 权限');
+      throw new Error('连接云端失败（HTTP '+r1.status+'），请稍后重试');
+    }
+    const changed = remote ? mergeRemote(remote) : false;
+    const payload={ v:1, syncedAt:Date.now(), settingsAt:SYNC.settingsAt||Date.now(), settings:DB.settings, records:DB.records };
+    const putBody=curSha=>JSON.stringify({
+      message:'打卡数据同步 '+new Date().toISOString().slice(0,16).replace('T',' '),
+      branch:'main', sha:curSha||undefined, content:b64e(JSON.stringify(payload))
+    });
+    let r2=await ghApi('/repos/'+SYNC.repo+'/contents/data.json',{method:'PUT',body:putBody(sha)});
+    if(r2.status===409){ /* 另一台设备刚推送过：重拉→合并→再推一次 */
+      const j3=await (await ghApi('/repos/'+SYNC.repo+'/contents/data.json')).json();
+      try{ mergeRemote(JSON.parse(b64d(j3.content))); }catch(e){}
+      payload.records=DB.records; payload.settings=DB.settings; payload.settingsAt=SYNC.settingsAt||Date.now();
+      r2=await ghApi('/repos/'+SYNC.repo+'/contents/data.json',{method:'PUT',body:putBody(j3.sha)});
+    }
+    if(!r2.ok) throw new Error('上传云端失败（HTTP '+r2.status+'）');
+    saveNow();
+    SYNC.lastPush=Date.now(); SYNC.lastPull=Date.now();
+    SYNC.lastMsg = changed ? '已合并云端数据' : '已是最新';
+    if(changed){ try{ render(); }catch(e){} }
+  }catch(err){
+    SYNC.lastErr=String((err&&err.message)||err);
+  }finally{
+    syncBusy=false; saveSync(); paintSyncState();
+  }
+}
+function scheduleSyncPush(delay){
+  if(!SYNC.token || !SYNC.auto) return;
+  clearTimeout(syncPushTimer);
+  syncPushTimer=setTimeout(function(){ syncNow(false); }, delay||8000);
 }
 
 function blank(date){
@@ -1456,7 +1550,23 @@ function viewSetting(){
   </section>
 
   <section class="card">
-    <div class="card-h"><span class="sec-n">C</span><h2>数据</h2><span class="sec-sub">${rs.length} 天记录</span></div>
+    <div class="card-h"><span class="sec-n">C</span><h2>云端同步</h2><span class="sec-sub" id="syncSub">${SYNC.token?(syncBusy?'同步中…':(SYNC.lastErr?'同步异常':'已连接')):'未配置'}</span></div>
+    <div class="card-b">
+      <div class="set-row"><div class="lab">访问令牌<em>每台设备首次粘贴一次即可</em></div><div class="ctl">
+        <input type="password" class="tin" style="width:180px" id="syncToken" value="${esc(SYNC.token)}" placeholder="ghp_…" autocomplete="off">
+      </div></div>
+      <div class="set-row"><div class="lab">自动同步<em>改动后约 8 秒自动上传</em></div><div class="ctl">
+        <button class="btn ${SYNC.auto?'solid':''}" data-act="syncAuto">${SYNC.auto?'已开启':'已关闭'}</button>
+      </div></div>
+      <div class="set-row"><div class="lab">手动同步<em>先拉取云端合并，再上传</em></div><div class="ctl">
+        <button class="btn" data-act="syncNow">立即同步</button>
+      </div></div>
+      <div class="hint" id="syncHint">${syncBusy?'正在同步…':(SYNC.lastErr?'<span style="color:var(--red)">'+esc(SYNC.lastErr)+'</span>':'配置令牌后，打卡数据会自动同步到 GitHub 私有仓库，多台设备共用同一份数据，只有你自己能看。')}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">D</span><h2>数据</h2><span class="sec-sub">${rs.length} 天记录</span></div>
     <div class="card-b">
       <div class="set-row"><div class="lab">导出备份<em>JSON 可在任何设备导入</em></div><div class="ctl">
         <button class="btn" data-act="expJSON">导出 JSON</button>
@@ -1475,7 +1585,7 @@ function viewSetting(){
   </section>
 
   <section class="card">
-    <div class="card-h"><span class="sec-n">D</span><h2>使用说明</h2></div>
+    <div class="card-h"><span class="sec-n">E</span><h2>使用说明</h2></div>
     <div class="card-b" style="padding-bottom:18px">
       <div class="tips" style="margin-top:6px">
         <div class="tip"><b>1</b><span>每天打开这个页面，日期默认是今天，逐项填写即可，<b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">所有改动自动保存在本机</b>。</span></div>
@@ -1607,6 +1717,12 @@ document.addEventListener('click',function(e){
     return;
   }
   if(act==='closeModal'){ closeModal(); return; }
+  if(act==='syncNow'){ syncNow(true); return; }
+  if(act==='syncAuto'){
+    SYNC.auto=!SYNC.auto; saveSync(); render();
+    if(SYNC.auto && SYNC.token) syncNow(false);
+    return;
+  }
   if(act==='goToday'){ S.route='today'; S.date=todayISO(); render(); window.scrollTo(0,0); return; }
 });
 
@@ -1654,12 +1770,18 @@ function handleChoice(sb,cb){
 document.addEventListener('input',function(e){
   const el=e.target;
   if(el.id==='importFile') return;
+  if(el.id==='syncToken'){
+    SYNC.token=el.value.trim(); saveSync();
+    paintSyncState();
+    if(SYNC.token) syncNow(false);
+    return;
+  }
 
   if(el.hasAttribute('data-set')){
     const k=el.getAttribute('data-set');
     let v=el.value;
     if(k==='cycle') v=Math.max(1,parseInt(v||'30',10));
-    DB.settings[k]=v; persist();
+    DB.settings[k]=v; stampSettings(); persist();
     if(k==='start'||k==='cycle'||k==='name'){
       renderNav();
     }
@@ -1671,7 +1793,7 @@ document.addEventListener('input',function(e){
     if(el.hasAttribute('data-time') && /^\d{4}$/.test(v)){ v=normTime(v); el.value=v; }
     DB.settings.base=DB.settings.base||{};
     DB.settings.base[k]=v;
-    persist();
+    stampSettings(); persist();
     return;
   }
   if(el.hasAttribute('data-bp')){
@@ -1710,7 +1832,7 @@ document.addEventListener('focusout',function(e){
   if(el.hasAttribute('data-base')){
     DB.settings.base=DB.settings.base||{};
     DB.settings.base[el.getAttribute('data-base')]=v;
-    persist();
+    stampSettings(); persist();
     return;
   }
   if(el.hasAttribute('data-in')){
@@ -2104,6 +2226,8 @@ function init(){
   if(!DB.records[todayISO()]){ getRec(todayISO(),true); saveNow(); }
   render();
   wxBanner();
+  /* 启动时拉取云端数据并合并（配置过令牌才执行） */
+  if(SYNC.token) setTimeout(function(){ syncNow(false); },1200);
 }
 function wxBanner(){
   let closed=false; try{ closed=!!sessionStorage.getItem('wxTipClosed'); }catch(e){}
