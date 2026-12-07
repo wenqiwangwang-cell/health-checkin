@@ -1,0 +1,15 @@
+{
+  "name": "老邱健康打卡工作台",
+  "short_name": "健康打卡",
+  "description": "每日健康打卡记录与报告",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F2EA",
+  "theme_color": "#174D3E",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

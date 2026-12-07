@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="健康打卡">
+<meta name="theme-color" content="#F6F3EC">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>老邱健康打卡工作台</title>
+<style>
+:root{
+  --bg:#F5F2EA; --surface:#FFFFFF; --surface2:#FBF8F2; --surface3:#F1EDE3;
+  --ink:#1C2A22; --ink2:#556A5E; --ink3:#8B9A90; --ink4:#B4BDB6;
+  --line:#E6E0D4; --line2:#EFEAE0;
+  --green:#1A5C4A; --green2:#2A7A62; --greenSoft:#E4EFE9; --greenLine:#C9DFD3;
+  --amber:#A9741F; --amberSoft:#F7EEDB;
+  --red:#A8412F; --redSoft:#F8E7E2;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(28,42,34,.04), 0 8px 24px -16px rgba(28,42,34,.18);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 460px at 82% -8%, #EAF1EA 0%, rgba(234,241,234,0) 62%);
+  background-repeat:no-repeat;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+::selection{background:var(--greenSoft)}
+
+/* ---------- layout ---------- */
+.shell{display:flex;min-height:100vh}
+.rail{
+  width:238px;flex:0 0 238px;position:sticky;top:0;height:100vh;
+  padding:26px 18px;border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));
+  display:flex;flex-direction:column;gap:26px;
+}
+.brand{display:flex;gap:11px;align-items:center;padding:0 6px}
+.mark{
+  width:38px;height:38px;border-radius:12px;flex:0 0 38px;
+  background:linear-gradient(145deg,var(--green2),var(--green));
+  color:#fff;display:grid;place-items:center;
+  font-family:var(--serif);font-size:19px;letter-spacing:.02em;
+  box-shadow:0 4px 12px -4px rgba(26,92,74,.45);
+}
+.brand-t{font-size:14px;font-weight:600;letter-spacing:.02em;line-height:1.3}
+.brand-s{font-size:9.5px;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;
+  color:var(--ink2);text-decoration:none;font-size:13.5px;transition:background .15s,color .15s;
+}
+.nav a:hover{background:rgba(255,255,255,.7)}
+.nav a.on{background:var(--surface);color:var(--green);box-shadow:var(--shadow);font-weight:600}
+.nav a svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav a .badge-n{
+  margin-left:auto;font-size:10.5px;background:var(--greenSoft);color:var(--green);
+  padding:1px 6px;border-radius:20px;font-weight:600;
+}
+.rail-foot{margin-top:auto;padding:12px 10px;font-size:11px;color:var(--ink3);line-height:1.6;border-top:1px solid var(--line2)}
+
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:800px;margin:0 auto;padding:34px 30px 120px}
+
+/* ---------- page head ---------- */
+.kicker{font-size:10px;letter-spacing:.22em;color:var(--ink3);text-transform:uppercase;font-weight:500}
+.page-head{margin-bottom:22px}
+.date-row{display:flex;align-items:flex-start;gap:14px;margin-top:8px}
+h1{
+  font-family:var(--serif);font-size:34px;line-height:1.15;margin:0;font-weight:600;letter-spacing:-.01em;
+}
+h1 .wk{font-family:var(--sans);font-size:14px;color:var(--ink3);font-weight:400;letter-spacing:.04em;margin-left:8px}
+.today-dot{
+  display:inline-block;font-family:var(--sans);font-size:10px;letter-spacing:.08em;
+  background:var(--greenSoft);color:var(--green);padding:2px 7px;border-radius:20px;
+  vertical-align:6px;margin-left:8px;font-weight:600;
+
+}
+.date-nav{margin-left:auto;display:flex;gap:6px;align-items:center;padding-top:6px}
+.date-nav button{
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink2);transition:.15s;
+}
+.date-nav button:hover{border-color:var(--greenLine);color:var(--green);background:var(--greenSoft)}
+.date-nav svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* progress card */
+.pcard{
+  margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;display:flex;align-items:center;gap:20px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.pcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green2),var(--green))}
+.ring{width:78px;height:78px;flex:0 0 78px;position:relative}
+.ring svg{width:78px;height:78px;transform:rotate(-90deg)}
+.ring .track{stroke:#EAF0EB;stroke-width:7;fill:none}
+.ring .bar{stroke:var(--green);stroke-width:7;fill:none;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.ring .lbl{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:19px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.ring .lbl small{display:inline;font-size:10px;color:var(--ink3);font-weight:500;letter-spacing:0;margin-left:1px}
+.pmeta{flex:1;min-width:0}
+.pmeta h3{margin:0 0 3px;font-size:14px;font-weight:600}
+.pmeta p{margin:0;font-size:12.5px;color:var(--ink2)}
+.chips-week{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.wchip{
+  font-size:11px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);
+  color:var(--ink3);display:flex;align-items:center;gap:4px;background:var(--surface2);
+}
+.wchip.ok{border-color:var(--greenLine);color:var(--green);background:var(--greenSoft)}
+.wchip.warn{border-color:#EADFC4;color:var(--amber);background:var(--amberSoft)}
+.donebanner{
+  margin-top:12px;background:var(--greenSoft);border:1px solid var(--greenLine);border-radius:12px;
+  padding:9px 14px;font-size:12.5px;color:var(--green);display:flex;align-items:center;gap:8px;
+}
+.donebanner svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;
+}
+.card-h{
+  display:flex;align-items:center;gap:11px;padding:16px 20px;border-bottom:1px solid var(--line2);
+}
+.sec-n{
+  font-family:var(--serif);font-size:13px;color:var(--green);width:22px;height:22px;flex:0 0 22px;
+  border:1px solid var(--greenLine);border-radius:7px;display:grid;place-items:center;background:var(--greenSoft);
+}
+.card-h h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.01em}
+.sec-sub{font-size:11.5px;color:var(--ink3);margin-left:2px}
+.sec-count{
+  margin-left:auto;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;
+  padding:2px 8px;border-radius:20px;background:var(--surface3);
+}
+.sec-count.full{background:var(--greenSoft);color:var(--green)}
+.card-b{padding:6px 20px 18px}
+
+/* field rows */
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line2)}
+.row:last-child{border-bottom:0}
+.row .lab{font-size:13.5px;color:var(--ink);flex:0 0 auto;min-width:96px}
+.row .lab em{display:block;font-style:normal;font-size:11px;color:var(--ink3);margin-top:1px}
+.row .ctl{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.row.stack{flex-direction:column;align-items:stretch;gap:10px}
+.row.stack .ctl{margin-left:0;justify-content:flex-start}
+
+/* segmented */
+.seg{display:inline-flex;background:var(--surface3);border-radius:10px;padding:3px;gap:2px}
+.seg button{
+  padding:5px 12px;border-radius:8px;font-size:12.5px;color:var(--ink2);white-space:nowrap;transition:.14s;
+}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--surface);color:var(--green);font-weight:600;box-shadow:0 1px 3px rgba(28,42,34,.1)}
+.seg.seg-r button.on{color:var(--red)}
+.seg.sm button{padding:4px 10px;font-size:12px}
+
+/* chips */
+.chipset{display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  padding:5px 11px;border:1px solid var(--line);border-radius:9px;font-size:12.5px;
+  color:var(--ink2);background:var(--surface);transition:.14s;
+}
+.chip:hover{border-color:var(--greenLine);color:var(--green)}
+.chip.on{background:var(--greenSoft);border-color:var(--greenLine);color:var(--green);font-weight:600}
+.chip.off.on{background:var(--surface3);border-color:var(--line);color:var(--ink3);text-decoration:line-through;text-decoration-thickness:1px}
+
+/* inputs */
+.tin, .nin{
+  border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:6px 9px;
+  font-size:13px;color:var(--ink);transition:.15s;
+}
+.tin:focus,.nin:focus{outline:none;border-color:var(--green2);box-shadow:0 0 0 3px rgba(42,122,98,.1)}
+.nin{width:82px;font-variant-numeric:tabular-nums;text-align:right}
+.nin.w56{width:56px}
+input[type=time].tin{padding:5px 7px;font-variant-numeric:tabular-nums}
+.tin-date{width:132px;font-size:12px}
+.tin-bt{width:92px;font-size:12px}
+.tin-time{
+  width:78px;padding:5px 8px;text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;
+}
+.tin-time::placeholder{color:var(--ink4);letter-spacing:.04em}
+.txta{
+  width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface2);
+  padding:10px 12px;font-size:13.5px;min-height:64px;resize:vertical;line-height:1.6;
+}
+.txta:focus{outline:none;border-color:var(--green2);background:var(--surface);box-shadow:0 0 0 3px rgba(42,122,98,.1)}
+.txtline{
+  width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;
+  padding:6px 2px;font-size:13.5px;
+}
+.txtline:focus{outline:none;border-bottom-color:var(--green2)}
+.txtline::placeholder{color:var(--ink4)}
+.hint{font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:8px}
+.hint b{color:var(--ink2);font-weight:600}
+
+/* bp table */
+.bp-list{margin-top:4px}
+.bp-row{
+  display:flex;gap:6px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line2);flex-wrap:wrap;
+}
+.bp-row .bl{font-size:11px;color:var(--ink3);width:100%;margin-bottom:2px;display:none}
+.bp-cell{display:flex;align-items:center;gap:4px}
+.bp-cell span{font-size:10.5px;color:var(--ink3)}
+.bp-del{width:24px;height:24px;border-radius:7px;color:var(--ink3);display:grid;place-items:center;margin-left:auto}
+.bp-del:hover{background:var(--redSoft);color:var(--red)}
+.addline{
+  margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--green);
+  border:1px dashed var(--greenLine);border-radius:9px;padding:6px 12px;background:var(--greenSoft);
+}
+.addline:hover{background:#DBEAE3}
+
+/* supplement rows */
+.supp-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line2)}
+.supp-row:last-of-type{border-bottom:0}
+.supp-name{font-size:13.5px;flex:1;min-width:0}
+.supp-name em{display:block;font-style:normal;font-size:11.5px;color:var(--ink3);margin-top:1px}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;
+  padding:5px 10px;font-size:12px;color:var(--ink2);background:var(--surface);transition:.14s;
+}
+.pill .bx{
+  width:13px;height:13px;border:1.4px solid var(--ink4);border-radius:4px;display:grid;place-items:center;transition:.14s;
+}
+.pill .bx svg{width:9px;height:9px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.pill.on{background:var(--greenSoft);border-color:var(--greenLine);color:var(--green)}
+.pill.on .bx{background:var(--green);border-color:var(--green)}
+.pill.on .bx svg{opacity:1}
+
+/* red light table */
+.red-head{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.red-head .sum{font-size:11.5px;color:var(--ink3)}
+.red-head .quick{margin-left:auto;font-size:11.5px;color:var(--green);border:1px solid var(--greenLine);padding:3px 9px;border-radius:20px;background:var(--greenSoft)}
+.red-item{padding:11px 0;border-bottom:1px dashed var(--line2)}
+.red-item:last-child{border-bottom:0}
+.red-top{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.red-no{
+  font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;flex:0 0 auto;
+  width:16px;height:16px;border-radius:5px;background:var(--surface3);display:grid;place-items:center;margin-top:2px;
+}
+.red-name{font-size:13.5px;font-weight:500}
+.red-foods{font-size:11px;color:var(--ink3);line-height:1.55;margin:0 0 0 24px}
+.red-ctl{margin-left:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* snack */
+.snack-slot{padding:12px 0;border-bottom:1px dashed var(--line2)}
+.snack-slot:last-child{border-bottom:0}
+.snack-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.snack-h b{font-size:13px;font-weight:600}
+.snack-h span{font-size:11px;color:var(--ink3)}
+.limit-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 0 0;border-top:1px solid var(--line2);margin-top:12px}
+.limit-row .item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+
+/* finish block */
+.finish{
+  margin-top:6px;background:linear-gradient(160deg,#1F6553,#17493C);border-radius:var(--radius);
+  padding:24px 22px;color:#EAF3EE;text-align:center;box-shadow:0 14px 34px -20px rgba(26,92,74,.7);
+}
+.finish h3{font-family:var(--serif);font-size:19px;margin:0 0 5px;font-weight:600;color:#fff}
+.finish p{margin:0 0 16px;font-size:12.5px;color:#B8D2C6}
+.finish .btn2{
+  margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 22px;border-radius:11px;border:1px solid rgba(255,255,255,.34);
+  background:rgba(255,255,255,.07);color:#EAF3EE;font-size:13px;font-weight:500;transition:.15s;
+}
+.finish .btn2:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5)}
+.finish .btn2 svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.finish .hintline{margin-top:8px;font-size:10.5px;color:rgba(234,243,238,.6);line-height:1.6}
+.btn-primary{
+  background:#F3F7F4;color:var(--green);border-radius:11px;padding:11px 30px;font-size:14px;font-weight:600;
+  display:inline-flex;align-items:center;gap:8px;transition:.15s;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
+.btn-primary svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn-ghost{border:1px solid rgba(255,255,255,.28);color:#D6E6DE;border-radius:11px;padding:10px 22px;font-size:13px}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+
+/* ---------- stats / charts ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow);
+}
+.stat .k{font-size:11px;color:var(--ink3);letter-spacing:.03em}
+.stat .v{font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.2}
+.stat .v small{font-size:11px;font-weight:500;color:var(--ink3);margin-left:2px;letter-spacing:0}
+.stat .d{font-size:11px;color:var(--ink3);margin-top:2px}
+.chart-card{padding:18px 20px 14px}
+.chart-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.chart-h h3{font-size:13.5px;margin:0;font-weight:600}
+.chart-h .u{font-size:11px;color:var(--ink3)}
+.chart-h .legend{margin-left:auto;display:flex;gap:12px;font-size:11px;color:var(--ink2)}
+.chart-h .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart-empty{padding:34px 0;text-align:center;font-size:12px;color:var(--ink4)}
+
+/* heatmap */
+.heat{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:6px}
+.heat i{
+  aspect-ratio:1;border-radius:5px;background:var(--surface3);position:relative;
+}
+.heat i.d1{background:#DCEBE2}.heat i.d2{background:#A9CFBC}.heat i.d3{background:#5E9C81}.heat i.d4{background:#2A7A62}
+.heat i.today{outline:2px solid var(--green);outline-offset:1px}
+.heat-leg{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink3);margin-top:10px}
+.heat-leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* history */
+.h-item{
+  display:flex;gap:12px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--line2);
+  cursor:pointer;transition:.14s;
+}
+.h-item:hover{background:var(--surface2)}
+.h-item:last-child{border-bottom:0}
+.h-date{font-family:var(--serif);font-size:14px;width:74px;flex:0 0 74px}
+.h-date small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink3);letter-spacing:.03em}
+.h-bars{flex:1;display:flex;gap:4px;flex-wrap:wrap}
+.h-tag{font-size:10.5px;padding:2px 7px;border-radius:20px;background:var(--surface3);color:var(--ink2);white-space:nowrap}
+.h-tag.ok{background:var(--greenSoft);color:var(--green)}
+.h-tag.warn{background:var(--amberSoft);color:var(--amber)}
+.h-tag.bad{background:var(--redSoft);color:var(--red)}
+.h-pct{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;width:38px;text-align:right}
+
+/* guide */
+.guide-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+.guide-tbl th{
+  text-align:left;font-size:11px;color:var(--ink3);font-weight:500;letter-spacing:.04em;
+  padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface2);
+}
+.guide-tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink2);line-height:1.6}
+.guide-tbl td:first-child{color:var(--ink);font-weight:500;white-space:nowrap}
+.tips{display:flex;flex-direction:column;gap:9px}
+.tip{display:flex;gap:10px;font-size:13px;color:var(--ink2);line-height:1.65}
+.tip b{flex:0 0 18px;height:18px;border-radius:50%;background:var(--greenSoft);color:var(--green);font-size:10.5px;display:grid;place-items:center;margin-top:2px}
+
+/* settings */
+.set-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line2)}
+.set-row:last-child{border-bottom:0}
+.set-row .lab{font-size:13.5px}
+.set-row .lab em{display:block;font-style:normal;font-size:11px;color:var(--ink3);margin-top:2px}
+.set-row .ctl{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{
+  border:1px solid var(--line);border-radius:9px;padding:7px 13px;font-size:12.5px;color:var(--ink2);
+  background:var(--surface);transition:.14s;
+}
+.btn:hover{border-color:var(--greenLine);color:var(--green);background:var(--greenSoft)}
+.btn.danger:hover{border-color:#EBC9C0;color:var(--red);background:var(--redSoft)}
+.btn.solid{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.solid:hover{background:var(--green2);color:#fff}
+
+/* modal */
+.mask{
+  position:fixed;inset:0;background:rgba(22,34,28,.42);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:80;padding:24px;
+}
+.mask.on{display:flex}
+.modal{
+  background:var(--surface);border-radius:22px;width:100%;max-width:400px;padding:28px 26px 22px;
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.5);text-align:center;
+  animation:pop .35s cubic-bezier(.2,.9,.25,1.1);
+}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal .big{font-family:var(--serif);font-size:26px;font-weight:600;margin:2px 0 4px}
+.modal .sub{font-size:12.5px;color:var(--ink3);margin:0 0 18px}
+.modal .score-ring{width:120px;height:120px;margin:6px auto 14px;position:relative}
+.modal .score-ring svg{width:120px;height:120px;transform:rotate(-90deg)}
+.modal .score-ring .v{
+  position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:600;
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;
+}
+.modal .score-ring .v small{font-size:11px;color:var(--ink3);display:block;font-weight:500;margin-top:-6px}
+.m-list{text-align:left;display:flex;flex-direction:column;gap:7px;margin:6px 0 20px}
+.m-line{display:flex;gap:9px;font-size:12.5px;color:var(--ink2);align-items:flex-start}
+.m-line i{width:5px;height:5px;border-radius:50%;background:var(--green);margin-top:7px;flex:0 0 5px}
+.m-line.warn i{background:var(--amber)}
+.m-actions{display:flex;gap:9px;justify-content:center}
+.m-actions .btn{padding:9px 20px}
+
+/* tabbar (mobile) */
+.tabbar{display:none}
+
+/* responsive */
+@media (max-width:899px){
+  .rail{display:none}
+  .wrap{padding:22px 16px 108px}
+  h1{font-size:27px}
+  .date-row{gap:10px}
+  .pcard{padding:16px;gap:14px;flex-wrap:wrap}
+  .ring,.ring svg{width:64px;height:64px;flex-basis:64px}
+  .ring .lbl{font-size:15px}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .card-b{padding:4px 15px 16px}
+  .card-h{padding:14px 15px}
+  .row{flex-wrap:wrap;gap:9px}
+  .row .lab{min-width:0;flex:1 1 100%}
+  .row .ctl{margin-left:0;width:100%;justify-content:flex-start}
+  .seg{width:100%}
+  .seg button{flex:1;text-align:center}
+  .tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line);
+    padding:7px 4px calc(7px + env(safe-area-inset-bottom));
+  }
+  .tabbar a{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;
+    color:var(--ink3);font-size:10px;letter-spacing:.02em;padding:3px 0;border-radius:9px;
+  }
+  .tabbar a.on{color:var(--green)}
+  .tabbar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar a.on svg{stroke-width:1.9}
+  .guide-tbl{font-size:11.5px}
+  .guide-tbl td,.guide-tbl th{padding:7px 6px}
+}
+/* ============ 移动端适配（手机打卡） ============ */
+@media (max-width:899px){
+  /* iOS 聚焦时若字号 <16px 会自动放大整页，这里统一到 16px */
+  input,select,textarea{font-size:16px !important}
+  .tin,.nin{padding:8px 10px;border-radius:10px}
+  .nin{width:88px}
+  .nin.w56{width:60px}
+  .tin-date{width:auto;flex:1 1 130px;min-width:130px}
+  .tin-bt{width:auto;flex:0 1 100px}
+  .tin-time{width:92px;padding:8px 10px}
+  .bp-row{gap:8px;padding:10px 0}
+  .bp-cell span{font-size:11px}
+  button,.chip,.seg button,.nav a,.tabbar a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .chip{padding:8px 13px;font-size:13px;border-radius:10px}
+  .seg button{padding:7px 12px;font-size:13px}
+  .txta,.txtline{font-size:16px}
+  .dp{font-size:13px;padding:7px 12px}
+}
+@media (max-width:420px){
+  h1{font-size:24px}
+  .stat .v{font-size:18px}
+}
+
+/* ============ 打印 / 导出 PDF 报告 ============ */
+#printroot{display:none}
+.rp{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Heiti SC",sans-serif;
+  color:#16211C;font-size:10pt;line-height:1.5;
+}
+.rp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
+  border-bottom:2.2px solid #1A5C4A;padding-bottom:6px;margin-bottom:8px}
+.rp-title{font-size:17pt;font-weight:700;letter-spacing:.01em;line-height:1.2}
+.rp-sub{font-size:9.5pt;color:#4C5C55;margin-top:3px}
+.rp-when{text-align:right;font-size:8.2pt;color:#5B6B64;line-height:1.6;white-space:nowrap;flex:0 0 auto}
+.rp-head>div:first-child{min-width:0}
+.rp-kpi{display:flex;border:1px solid #D5E0D9;border-radius:7px;overflow:hidden;margin-bottom:8px;
+  background:#F6F9F7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rp-kpi div{flex:1;padding:5px 8px;border-right:1px solid #E2EAE5}
+.rp-kpi div:last-child{border-right:0}
+.rp-kpi b{display:block;font-size:12.5pt;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.rp-kpi span{font-size:7.8pt;color:#6B7A73}
+.rp-sec{margin:0 0 7px;break-inside:avoid;page-break-inside:avoid}
+.rp-sec h3{font-size:9.5pt;font-weight:700;margin:0 0 3px;padding-left:6px;
+  border-left:3px solid #1A5C4A;line-height:1.3}
+table.rp-tb{width:100%;border-collapse:collapse;font-size:9.2pt}
+table.rp-tb th{width:15%;text-align:left;font-weight:500;color:#4E5F58;padding:2.6px 6px;
+  background:#F3F7F4;border:1px solid #E1E9E4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.rp-tb td{width:35%;padding:2.6px 8px;border:1px solid #E1E9E4;vertical-align:top}
+table.rp-tb-3 th{width:13%}
+table.rp-tb-3 td{width:20.3%}
+.rp-na{color:#9AA8A1}
+.rp-ok{color:#1A5C4A;font-weight:700}
+.rp-warn{color:#B4762A;font-weight:600}
+.rp-note{font-size:9pt;padding:5px 8px;border:1px solid #E1E9E4;border-radius:5px;
+  background:#FBFAF6;min-height:26px;white-space:pre-wrap;line-height:1.5;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rp-foot{margin-top:7px;border-top:1px dashed #CFDAD3;padding-top:5px;
+  font-size:7.8pt;color:#7D8A84;line-height:1.6;display:flex;justify-content:space-between;gap:14px}
+.rp-sign{margin-top:9px;display:flex;justify-content:space-between;font-size:8.8pt;color:#5B6B64}
+
+@media print{
+  @page{size:A4;margin:13mm 13mm 12mm}
+  html,body{background:#fff !important;margin:0 !important;padding:0 !important}
+  .shell,.mask,#importFile{display:none !important}
+  #printroot{display:block !important}
+  .rp{font-size:9.8pt}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">邱</div>
+      <div>
+        <div class="brand-t">老邱健康工作台</div>
+        <div class="brand-s">Daily Check-in</div>
+      </div>
+    </div>
+    <nav class="nav" id="railnav"></nav>
+    <div class="rail-foot">
+      数据保存在本机浏览器<br>建议每周导出一次备份
+    </div>
+  </aside>
+  <main>
+    <div class="wrap" id="view"></div>
+  </main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div id="printroot"></div>
+<input type="file" id="importFile" accept="application/json" style="display:none">
+
+<script>
+/* =========================================================
+   老邱健康打卡工作台 · 单文件离线应用
+   数据存于 localStorage，可导出 JSON / CSV 备份
+   ========================================================= */
+(function(){
+"use strict";
+
+const LS = 'qiuHealth.v1';
+const DAY = 86400000;
+const STORAGE_OK = (function(){
+  try{ localStorage.setItem('__qiu_probe','1'); localStorage.removeItem('__qiu_probe'); return true; }
+  catch(e){ return false; }
+})();
+const $ = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ---------- 日期工具 ---------- */
+function parseISO(s){ const p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function iso(d){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function todayISO(){ return iso(new Date()); }
+function addDays(s,n){ const d=parseISO(s); d.setDate(d.getDate()+n); return iso(d); }
+function fmtMD(s){ const d=parseISO(s); return (d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function fmtFull(s){ const d=parseISO(s); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function wk(s){ return '星期'+'日一二三四五六'[parseISO(s).getDay()]; }
+function diffDays(a,b){ return Math.round((parseISO(b)-parseISO(a))/DAY); }
+function toMin(t){ if(!t) return null; const p=String(t).split(':').map(Number); return p[0]*60+(p[1]||0); }
+/* 时间格式：允许 24:00（=次日零点），输入可用 2400 / 24:00 / 9:5 等写法 */
+function isHM(t){ return /^([01]\d|2[0-4]):([0-5]\d)$/.test(String(t||'')); }
+function normTime(v){
+  let s=String(v==null?'':v).trim().replace(/[：.。．]/g,':').replace(/[^\d:]/g,'');
+  if(!s) return '';
+  let h,m;
+  if(s.indexOf(':')>=0){
+    const p=s.split(':');
+    h=parseInt(p[0],10); m=parseInt(p[1]||'0',10);
+  }else{
+    const d=s.replace(/\D/g,'');
+    if(!d) return '';
+    if(d.length<=2){ h=parseInt(d,10); m=0; }
+    else{ h=parseInt(d.slice(0,d.length-2),10); m=parseInt(d.slice(-2),10); }
+  }
+  if(isNaN(h)) return '';
+  if(isNaN(m)) m=0;
+  h=Math.min(24,Math.max(0,h));
+  m=Math.min(59,Math.max(0,m));
+  if(h===24) m=0;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function fmtDur(mins){ if(mins==null||isNaN(mins)) return ''; const h=Math.floor(mins/60), m=Math.round(mins%60); return h?h+'小时'+(m?m+'分':''):m+'分'; }
+function weekStart(s){ const d=parseISO(s); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return iso(d); }
+
+/* ---------- 数据层 ---------- */
+/* 基础值：新建一天的记录时自动带入，日常只需微调，不必重填 */
+const BASE_FIELDS = { weight:'60.5', sleep:'24:00', wake:'06:00', dinnerEnd:'20:00', bedTime:'24:00' };
+const BASE_LABEL = { weight:'体重（kg）', sleep:'入睡时间', wake:'清醒时间', dinnerEnd:'晚餐结束', bedTime:'上床睡觉' };
+const DEFAULT_SETTINGS = { name:'邱总', start:'2026-11-18', cycle:30, targetWeight:'', height:'', base:Object.assign({},BASE_FIELDS) };
+let DB = loadDB();
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(LS);
+    if(raw){
+      const d = JSON.parse(raw);
+      const st = Object.assign({},DEFAULT_SETTINGS,d.settings||{});
+      st.base = Object.assign({},BASE_FIELDS,(d.settings&&d.settings.base)||{});
+      return { settings:st, records:d.records||{} };
+    }
+  }catch(e){ console.warn('读取本地数据失败', e); }
+  return { settings:Object.assign({},DEFAULT_SETTINGS), records:{} };
+}
+let saveTimer=null, saveState='idle';
+function saveNow(){
+  if(!STORAGE_OK) return false;
+  try{ localStorage.setItem(LS, JSON.stringify(DB)); return true; }
+  catch(e){ return false; }
+}
+function persist(){
+  clearTimeout(saveTimer);
+  saveState = STORAGE_OK ? 'pending' : 'error'; paintSaveState();
+  if(!STORAGE_OK) return;
+  saveTimer=setTimeout(()=>{
+    saveState = saveNow() ? 'saved' : 'error';
+    paintSaveState();
+  }, 350);
+}
+function paintSaveState(){
+  const el=$('#savestate'); if(!el) return;
+  el.textContent = saveState==='pending' ? '保存中…' : saveState==='saved' ? '已自动保存' : saveState==='error' ? (STORAGE_OK?'保存失败':'当前浏览器无法本地保存，请勿关闭页面并及时导出') : '';
+  el.style.color = saveState==='error' ? 'var(--red)' : '';
+}
+
+function blank(date){
+  return {
+    date:date, updatedAt:0, done:false, doneAt:'',
+    weight:'', bp:[],
+    sleep:'', wake:'', nightWake:'', nocturia:'',
+    gluten:'', gutDiet:'',
+    nap:'', napStart:'', napEnd:'',
+    exercise:[], exerciseNote:'',
+    bowel:'', bowelFreq:'', gas:'', dryEye:'', water:'', waterMl:'', sweet:'',
+    supp:{ash:false,b:false,r5m:false,r5e:false,saAm:false,saPm:false},
+    dinnerEnd:'', bedTime:'', notes:'',
+    red:{},
+    snack:{m:[],a:[],n:[],mOther:'',aOther:'',nOther:'',other:'',total:'',fruit:'',nut:''},
+    demo:false
+  };
+}
+/* 基础值：新建一天的记录时自动带入，日常只需微调，不必重填 */
+/* 取 date 之前最近一天的记录，用于沿用作息/体重 */
+function prevRecord(date){
+  let best='';
+  for(const d in DB.records){ if(d<date && d>best) best=d; }
+  return best?DB.records[best]:null;
+}
+function newRecord(date){
+  const r=blank(date);
+  const prev=prevRecord(date);
+  const base=Object.assign({},BASE_FIELDS,DB.settings.base||{});
+  Object.keys(BASE_FIELDS).forEach(k=>{
+    const p=prev?prev[k]:'';
+    r[k]= (p!==''&&p!=null) ? p : (base[k]||'');
+  });
+  return r;
+}
+/* 补齐旧数据字段：必须原地修改并返回同一对象，否则写入会丢失 */
+function migrate(r){
+  const b=blank(r.date||todayISO());
+  for(const k in b){ if(!(k in r)) r[k]=b[k]; }
+  r.supp=Object.assign({},b.supp,r.supp||{});
+  r.snack=Object.assign({},b.snack,r.snack||{});
+  r.red=r.red||{};
+  if(!Array.isArray(r.bp)) r.bp=[];
+  if(!Array.isArray(r.exercise)) r.exercise=[];
+  return r;
+}
+function getRec(date, create){
+  let r=DB.records[date];
+  if(!r && create){ r=newRecord(date); DB.records[date]=r; }
+  if(r) r=migrate(r);
+  return r;
+}
+/* 只读预览：不落盘，但显示时也带上基础值 */
+function previewRec(date){
+  const r=DB.records[date];
+  return r?migrate(r):newRecord(date);
+}
+function touch(r){ r.updatedAt=Date.now(); persist(); }
+
+/* ---------- 计划天数 ---------- */
+function dayIndex(date){
+  const s=DB.settings.start;
+  if(!s) return null;
+  const n=diffDays(s,date)+1;
+  return n>=1?n:null;
+}
+
+/* ---------- 完成度 / 评分 ---------- */
+function completion(r){
+  const it=[
+    ['sleep','入睡时间',!!r.sleep],['wake','清醒时间',!!r.wake],
+    ['nightWake','夜醒次数',!!r.nightWake],['nocturia','夜尿情况',!!r.nocturia],
+    ['gluten','麸质摄入',!!r.gluten],['gutDiet','肠道菌群饮食',!!r.gutDiet],
+    ['nap','午睡',!!r.nap],['exercise','运动',r.exercise.length>0||!!r.exerciseNote],
+    ['bowel','排便',!!r.bowel],['gas','排气',!!r.gas],['dryEye','眼干',!!r.dryEye],
+    ['water','饮水',!!r.water],['sweet','甜食欲望',!!r.sweet],
+    ['suppAsh','南非醉茄',!!r.supp.ash],['suppB','复合B族',!!r.supp.b],
+    ['suppR5','肠道5R',r.supp.r5m&&r.supp.r5e],['suppSA','SA100',r.supp.saAm&&r.supp.saPm],
+    ['dinnerEnd','晚餐结束',!!r.dinnerEnd],['bedTime','上床时间',!!r.bedTime]
+  ];
+  for(let i=1;i<=9;i++) it.push(['red'+i,'红灯 '+i,!!r.red[i]]);
+  ['m','a','n'].forEach(k=> it.push(['snack'+k,'加餐',r.snack[k].length>0]));
+  it.push(['snackTotal','加餐总量',!!r.snack.total]);
+  it.push(['fruit','水果限量',!!r.snack.fruit]);
+  it.push(['nut','坚果限量',!!r.snack.nut]);
+  const done=it.filter(x=>x[2]).length;
+  return { done, total:it.length, pct:Math.round(done/it.length*100), items:it, has:k=> (it.find(x=>x[0]===k)||[])[2] };
+}
+function sleepHours(r){
+  if(!isHM(r.sleep)||!isHM(r.wake)) return null;
+  let a=toMin(r.sleep), b=toMin(r.wake); if(b<=a) b+=1440;
+  const h=(b-a)/60; return (h>0&&h<20)?h:null;
+}
+function dayScore(r){
+  const g=[['ash'],['b'],['r5m','r5e'],['saAm','saPm']];
+  const suppDone=g.filter(k=>k.every(x=>r.supp[x])).length;
+  const parts=[];
+  parts.push({k:'补剂按时',max:25,v:suppDone/4});
+  parts.push({k:'饮水达标',max:10,v:r.water==='达标'?1:0});
+  parts.push({k:'无麸质',max:10,v:r.gluten==='无'?1:r.gluten==='有'?0:0});
+  parts.push({k:'肠道饮食',max:10,v:r.gutDiet==='是'?1:0});
+  const some=Object.values(r.red).filter(v=>v==='some').length;
+  parts.push({k:'红灯控制',max:20,v:Math.max(0,1-some/4)});
+  const h=sleepHours(r);
+  parts.push({k:'睡眠时长',max:10,v:h?Math.max(0,1-Math.abs(h-7.5)/3):0});
+  parts.push({k:'运动',max:10,v:(r.exercise.length||r.exerciseNote)?1:0});
+  parts.push({k:'排便正常',max:5,v:r.bowel==='正常'?1:0});
+  const score=Math.round(parts.reduce((s,p)=>s+p.v*p.max,0));
+  return {score:score, parts:parts, redSome:some};
+}
+
+/* ---------- 本周汇总 ---------- */
+function weekStats(date){
+  const ws=weekStart(date), we=addDays(ws,6);
+  let bpCount=0, weight=null, weightDate=null;
+  Object.values(DB.records).forEach(r=>{
+    if(r.date<ws||r.date>we) return;
+    bpCount += (r.bp||[]).length;
+    if(r.weight!=='' && r.weight!=null){ weight=r.weight; weightDate=r.date; }
+  });
+  return {ws, we, bpCount, weight, weightDate};
+}
+function streak(){
+  let n=0, d=todayISO();
+  if(!(DB.records[d]&&DB.records[d].done)) d=addDays(d,-1);
+  while(DB.records[d]&&DB.records[d].done){ n++; d=addDays(d,-1); if(n>400) break; }
+  return n;
+}
+
+/* ---------- 渲染框架 ---------- */
+const S={ route:'today', date:todayISO(), tab:'morning' };
+const ROUTES=[
+  {id:'today', name:'今日打卡', icon:'<circle cx="10" cy="10" r="4.2"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"/>'},
+  {id:'trend', name:'趋势', icon:'<path d="M3 15.5l4.2-4.6 3.2 2.6 6.6-7"/><path d="M13.4 6.4h3.6v3.6"/>'},
+  {id:'history', name:'记录', icon:'<rect x="3.3" y="4.4" width="13.4" height="12.4" rx="2.2"/><path d="M3.3 8.2h13.4M6.6 2.8v3M13.4 2.8v3M6.8 11.4h2.6M6.8 14h5.6"/>'},
+  {id:'guide', name:'指南', icon:'<path d="M3.4 5.2c2.4-1.2 4.6-1.2 6.6.4 2-1.6 4.2-1.6 6.6-.4v9.4c-2.4-1.2-4.6-1.2-6.6.4-2-1.6-4.2-1.6-6.6-.4z"/><path d="M10 5.8v9.2"/>'},
+  {id:'setting', name:'设置', icon:'<path d="M4 6.6h12M4 13.4h12"/><circle cx="8" cy="6.6" r="1.9"/><circle cx="13" cy="13.4" r="1.9"/>'}
+];
+
+function renderNav(){
+  const html = ROUTES.map(r=>{
+    let badge='';
+    if(r.id==='today'){
+      const c=completion(previewRec(todayISO()));
+      badge = c.pct>0 ? '<span class="badge-n">'+c.pct+'%</span>' : '';
+    }
+    return '<a href="#'+r.id+'" class="'+(S.route===r.id?'on':'')+'">'+
+      '<svg viewBox="0 0 20 20">'+r.icon+'</svg><span>'+r.name+'</span>'+badge+'</a>';
+  }).join('');
+  $('#railnav').innerHTML=html;
+  $('#tabbar').innerHTML=html;
+}
+
+function render(){
+  renderNav();
+  const v=$('#view');
+  if(S.route==='today') v.innerHTML=viewToday();
+  else if(S.route==='trend') v.innerHTML=viewTrend();
+  else if(S.route==='history') v.innerHTML=viewHistory();
+  else if(S.route==='guide') v.innerHTML=viewGuide();
+  else v.innerHTML=viewSetting();
+  updateMeta();
+  paintSaveState();
+}
+
+/* =========================================================
+   今日打卡
+   ========================================================= */
+function seg(path, opts, cur, cls){
+  return '<div class="seg '+(cls||'')+'" data-path="'+path+'">'+
+    opts.map(o=>'<button data-v="'+o+'" class="'+(cur===o?'on':'')+'">'+o+'</button>').join('')+'</div>';
+}
+function chips(path, opts, cur, exclusive){
+  return '<div class="chipset" data-multi="'+path+'" data-ex="'+(exclusive||'')+'">'+
+    opts.map(o=>'<button class="chip'+(o===exclusive?' off':'')+(cur.indexOf(o)>=0?' on':'')+'" data-v="'+o+'">'+o+'</button>').join('')+'</div>';
+}
+function timeIn(path, val, label){
+  return '<label class="bp-cell"><span>'+(label||'')+'</span>'
+    +'<input type="text" class="tin tin-time" data-time="1" inputmode="numeric" autocomplete="off"'
+    +' maxlength="5" placeholder="HH:MM" data-in="'+path+'" value="'+(val||'')+'"></label>';
+}
+
+function viewToday(){
+  const r=previewRec(S.date);
+  const c=completion(r);
+  const idx=dayIndex(S.date);
+  const cyc=DB.settings.cycle||30;
+  const ws=weekStats(S.date);
+  const isToday=S.date===todayISO();
+
+  /* 本周血压状态 */
+  const bChip = ws.bpCount>=2
+    ? '<span class="wchip ok">本周血压 '+ws.bpCount+' 次</span>'
+    : '<span class="wchip '+(ws.bpCount?'warn':'')+'">本周血压 '+ws.bpCount+'/2 次</span>';
+
+  const st=streak();
+
+  return `
+  <header class="page-head">
+    <div class="kicker">Daily Health Check-in</div>
+    <div class="date-row">
+      <div>
+        <h1>${fmtMD(S.date)}<span class="wk">${wk(S.date)}</span>${isToday?'<span class="today-dot">今天</span>':''}</h1>
+        <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">
+          ${DB.settings.name} · 第 <b style="color:var(--green);font-weight:600">${idx||'-'}</b> / ${cyc} 天
+          ${st>1?'　·　连续打卡 '+st+' 天':''}
+          <span id="savestate" style="margin-left:8px;font-size:10.5px"></span>
+        </div>
+      </div>
+      <div class="date-nav">
+        <button data-act="date" data-d="-1" title="前一天"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+        <button data-act="date" data-d="1" title="后一天"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="pcard">
+      ${ring(c.pct,78)}
+      <div class="pmeta">
+        <h3>${c.pct>=100?'今日表单已填满':c.pct>=70?'快要完成了':'今天还差一些'}</h3>
+        <p>已记录 <b>${c.done}</b> / ${c.total} 项 · 剩余 ${c.total-c.done} 项</p>
+        <div class="chips-week">${bChip}</div>
+      </div>
+    </div>
+    ${r.done?`<div class="donebanner"><svg viewBox="0 0 20 20"><path d="M4 10.4l3.6 3.6L16 5.6"/></svg>已完成 ${fmtMD(S.date)} 打卡${r.doneAt?' · '+r.doneAt:''}，数据仍可修改</div>`:''}
+    ${STORAGE_OK?'':`<div class="donebanner" style="background:var(--redSoft);border-color:#EBC9C0;color:var(--red)">本机浏览器禁止了本地存储，数据无法自动保存。建议改用 Chrome 打开，或每天结束前在「设置」中导出 JSON 备份。</div>`}
+  </header>
+
+  <!-- 一、晨起 -->
+  <section class="card" id="sec-morning">
+    <div class="card-h"><span class="sec-n">一</span><h2>晨起</h2><span class="sec-sub">睡眠 · 体重 · 血压</span><span class="sec-count" data-count="morning"></span></div>
+    <div class="card-b">
+      <div class="row">
+        <div class="lab">体重<em>每周 1 次，排空后着轻量衣物</em></div>
+        <div class="ctl">
+          <input type="number" step="0.1" inputmode="decimal" class="nin" data-in="weight" value="${r.weight}" placeholder="0.0">
+          <span style="font-size:12px;color:var(--ink3)">kg</span>
+        </div>
+      </div>
+
+      <div class="row stack">
+        <div class="lab" style="display:flex;align-items:center;gap:8px">
+          血压<em>每周 2 次，平静状态下测量</em>
+          <span style="margin-left:auto;font-size:11px;color:var(--ink3)">${ws.bpCount}/2 次</span>
+        </div>
+        <div class="ctl" style="display:block">
+          <div class="bp-list" id="bpList">${bpRows(r)}</div>
+          <button class="addline" data-act="addbp">+ 添加一次测量</button>
+        </div>
+      </div>
+
+      <div class="row stack">
+        <div class="lab">昨晚睡眠</div>
+        <div class="ctl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          ${timeIn('sleep',r.sleep,'入睡')}
+          ${timeIn('wake',r.wake,'清醒')}
+          <span style="font-size:12px;color:var(--green);font-weight:500" id="sleepDur">${sleepHours(r)?'约 '+fmtDur(sleepHours(r)*60):''}</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lab">夜醒次数</div>
+        <div class="ctl">${seg('nightWake',['0 次','1 次','2 次','≥3 次'],r.nightWake)}</div>
+      </div>
+      <div class="row">
+        <div class="lab">夜尿情况</div>
+        <div class="ctl">${seg('nocturia',['0 次','1 次','2 次','≥3 次'],r.nocturia)}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 二、日间 -->
+  <section class="card" id="sec-day">
+    <div class="card-h"><span class="sec-n">二</span><h2>日间</h2><span class="sec-sub">饮食 · 运动 · 身体反馈</span><span class="sec-count" data-count="day"></span></div>
+    <div class="card-b">
+      <div class="row">
+        <div class="lab">含麸质饮食<em>是否摄入</em></div>
+        <div class="ctl">${seg('gluten',['无','有'],r.gluten)}</div>
+      </div>
+      <div class="row">
+        <div class="lab">肠道菌群饮食<em>是否执行重建方案</em></div>
+        <div class="ctl">${seg('gutDiet',['是','否'],r.gutDiet)}</div>
+      </div>
+      <div class="row stack">
+        <div class="lab">午睡</div>
+        <div class="ctl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          ${seg('nap',['未午睡','已午睡'],r.nap)}
+          <span id="napTimes" style="display:${r.nap==='已午睡'?'flex':'none'};gap:8px;align-items:center;flex-wrap:wrap">
+            ${timeIn('napStart',r.napStart,'')}
+            <span style="color:var(--ink3)">—</span>
+            ${timeIn('napEnd',r.napEnd,'')}
+            <span style="font-size:12px;color:var(--ink3)" id="napDur"></span>
+          </span>
+        </div>
+      </div>
+      <div class="row stack">
+        <div class="lab">运动<em>内容与时长</em></div>
+        <div class="ctl" style="display:block">
+          ${chips('exercise',['快走','慢跑','力量训练','游泳','骑行','球类','瑜伽拉伸'] , r.exercise)}
+          <input type="text" class="txtline" style="margin-top:9px" data-in="exerciseNote" value="${esc(r.exerciseNote)}" placeholder="补充说明，如：快走 40 分钟 + 器械 20 分钟">
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">排便</div>
+        <div class="ctl">
+          ${seg('bowel',['正常','偏干','偏稀'],r.bowel)}
+          <input type="text" class="tin" style="width:88px" data-in="bowelFreq" value="${esc(r.bowelFreq)}" placeholder="频率">
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">排气<em>较之前</em></div>
+        <div class="ctl">${seg('gas',['不变','偏多','偏少'],r.gas)}</div>
+      </div>
+      <div class="row">
+        <div class="lab">眼干<em>较之前</em></div>
+        <div class="ctl">${seg('dryEye',['改善','不变'],r.dryEye)}</div>
+      </div>
+      <div class="row">
+        <div class="lab">饮水 ≥2000ml</div>
+        <div class="ctl">
+          ${seg('water',['达标','未达标'],r.water)}
+          <input type="number" inputmode="numeric" class="nin w56" data-in="waterMl" value="${r.waterMl}" placeholder="ml">
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">对甜食欲望</div>
+        <div class="ctl">${seg('sweet',['不想吃','可有可无','强烈'],r.sweet)}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三、补剂 -->
+  <section class="card" id="sec-supp">
+    <div class="card-h"><span class="sec-n">三</span><h2>功能补剂</h2><span class="sec-sub">按时段勾选</span><span class="sec-count" data-count="supp"></span>
+      <button class="quick" data-act="allSupp" style="margin-left:8px;font-size:11px;color:var(--green);border:1px solid var(--greenLine);padding:3px 9px;border-radius:20px;background:var(--greenSoft)">全部完成</button>
+    </div>
+    <div class="card-b">
+      <div class="supp-row">
+        <div class="supp-name">Ashwagandha 南非醉茄<em>1 粒 · 睡前</em></div>
+        ${pill('supp.ash',r.supp.ash,'睡前')}
+      </div>
+      <div class="supp-row">
+        <div class="supp-name">复合 B 族<em>1 片 · 早餐包</em></div>
+        ${pill('supp.b',r.supp.b,'早餐')}
+      </div>
+      <div class="supp-row">
+        <div class="supp-name">肠道 5R<em>每日 2 瓶</em></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${pill('supp.r5m',r.supp.r5m,'早餐 1 瓶')}${pill('supp.r5e',r.supp.r5e,'晚餐 1 瓶')}
+        </div>
+      </div>
+      <div class="supp-row">
+        <div class="supp-name">SA100<em>每日 2 袋 · 舌下含服</em></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${pill('supp.saAm',r.supp.saAm,'晨起空腹')}${pill('supp.saPm',r.supp.saPm,'睡前')}
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px">每个时段各有一个勾选框，勾选即表示该时段已按量服用。</div>
+    </div>
+  </section>
+
+  <!-- 四、晚间 -->
+  <section class="card" id="sec-eve">
+    <div class="card-h"><span class="sec-n">四</span><h2>晚上</h2><span class="sec-sub">作息 · 备注</span><span class="sec-count" data-count="eve"></span></div>
+    <div class="card-b">
+      <div class="row">
+        <div class="lab">晚餐结束</div>
+        <div class="ctl">${timeIn('dinnerEnd',r.dinnerEnd,'')}</div>
+      </div>
+      <div class="row">
+        <div class="lab">上床睡觉</div>
+        <div class="ctl">${timeIn('bedTime',r.bedTime,'')}</div>
+      </div>
+      <div class="row stack" style="border-bottom:0">
+        <div class="lab">备注<em>感受及异常问题反馈</em></div>
+        <textarea class="txta" data-in="notes" placeholder="今天身体有什么感受？有没有不舒服、特别想吃的东西、或者想跟营养师说的？">${esc(r.notes)}</textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- 五、饮食红灯 -->
+  <section class="card" id="sec-red">
+    <div class="card-h"><span class="sec-n">五</span><h2>饮食红灯自查</h2><span class="sec-count" data-count="red"></span></div>
+    <div class="card-b">
+      <div class="red-head">
+        <span class="sum">原则：尽量不吃，偶尔少量。逐项勾选当日情况。</span>
+        <button class="quick" data-act="allRed">全部没吃</button>
+      </div>
+      ${RED.map(x=>`
+        <div class="red-item">
+          <div class="red-top"><span class="red-no">${x.n}</span><span class="red-name">${x.name}</span></div>
+          <p class="red-foods">${x.foods}</p>
+          <div class="red-ctl">${seg('red.'+x.n,['没吃','偶尔少量'],r.red[x.n],'seg-r sm')}</div>
+        </div>`).join('')}
+    </div>
+  </section>
+
+  <!-- 六、加餐 -->
+  <section class="card" id="sec-snack">
+    <div class="card-h"><span class="sec-n">六</span><h2>加餐记录</h2><span class="sec-sub">≤ 全天热量 15%</span><span class="sec-count" data-count="snack"></span></div>
+    <div class="card-b">
+      <div class="red-head" style="margin-bottom:2px">
+        <span class="sum">有加餐就勾选，没加餐可一键跳过。</span>
+        <button class="quick" data-act="allSnack">全部没吃</button>
+      </div>
+      ${snackSlot('m','上午 10 点','建议：希腊酸奶＋蓝莓 / 水煮蛋＋圣女果',['希腊酸奶＋蓝莓','水煮蛋＋圣女果'],r)}
+      ${snackSlot('a','下午 3 点','建议：原味杏仁 15g＋苹果 / 低脂奶酪 30g',['原味杏仁15g＋苹果','低脂奶酪30g'],r)}
+      ${snackSlot('n','睡前饿了','建议：小番茄 / 黄瓜条 / 低脂奶酪一小块',['小番茄或黄瓜条','低脂奶酪一小块'],r)}
+      <div class="snack-slot" data-slot="x">
+        <div class="snack-h"><b>其他</b><span>不在上面三档的加餐，写在这里</span></div>
+        <input type="text" class="txtline" data-in="snack.other" value="${esc(r.snack.other)}" placeholder="例如：一小把南瓜子、半根玉米、无糖豆浆一杯…">
+      </div>
+      <div class="limit-row">
+        <div class="item">当日加餐总量 ${seg('snack.total',['达标','超标'],r.snack.total,'sm')}</div>
+      </div>
+      <div class="limit-row" style="border-top:0;padding-top:6px;margin-top:0">
+        <div class="item">低糖水果 200–350g ${seg('snack.fruit',['达标','未达标'],r.snack.fruit,'sm')}</div>
+        <div class="item">坚果种子 15–20g ${seg('snack.nut',['达标','超量'],r.snack.nut,'sm')}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="finish">
+    <h3>${r.done?'今天已经打过卡了':'填完就提交，30 天看得见变化'}</h3>
+    <p>${c.done} / ${c.total} 项已记录${c.done<c.total?'，还有 '+(c.total-c.done)+' 项待填':''}</p>
+    <button class="btn-primary" data-act="finish">
+      <svg viewBox="0 0 20 20"><path d="M4 10.4l3.6 3.6L16 5.6"/></svg>
+      ${r.done?'更新打卡':'完成今日打卡'}
+    </button>
+    ${r.done?`<div><button class="btn2" data-act="pdf"><svg viewBox="0 0 20 20"><path d="M10 3.4v8.2M6.6 8.6L10 12l3.4-3.4M4 14.6v1.6h12v-1.6"/></svg>导出当日 PDF 报告</button><div class="hintline">${IN_WX?'微信内请先在浏览器打开':'打印窗口里选「另存为 PDF」，可直接发给生命管理医生'}</div></div>`:''}
+  </div>
+  `;
+}
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pill(path,on,label){
+  return '<button class="pill '+(on?'on':'')+'" data-act="pill" data-path="'+path+'"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.4l2.6 2.6L10 3.4"/></svg></span>'+label+'</button>';
+}
+function bpRows(r){
+  if(!r.bp.length) return '<div style="font-size:12px;color:var(--ink4);padding:4px 0">还没有测量记录</div>';
+  return r.bp.map((b,i)=>`
+    <div class="bp-row">
+      <div class="bp-cell"><input type="date" class="tin tin-date" data-bp="${i}" data-k="d" value="${b.d||S.date}"></div>
+      <div class="bp-cell"><input type="number" class="nin w56" data-bp="${i}" data-k="sys" value="${b.sys||''}" placeholder="120"><span>收缩</span></div>
+      <div class="bp-cell"><input type="number" class="nin w56" data-bp="${i}" data-k="dia" value="${b.dia||''}" placeholder="80"><span>舒张</span></div>
+      <div class="bp-cell"><input type="number" class="nin w56" data-bp="${i}" data-k="pulse" value="${b.pulse||''}" placeholder="72"><span>脉率</span></div>
+      <div class="bp-cell"><input type="time" class="tin tin-bt" data-bp="${i}" data-k="t" value="${b.t||''}"></div>
+      <button class="bp-del" data-act="delbp" data-i="${i}"><svg viewBox="0 0 20 20" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>`).join('');
+}
+function snackSlot(k,title,sub,opts,r){
+  const cur=r.snack[k]||[];
+  const other=cur.indexOf('其他')>=0;
+  return `<div class="snack-slot" data-slot="${k}">
+    <div class="snack-h"><b>${title}</b><span>${sub}</span></div>
+    ${chips('snack.'+k, opts.concat(['其他','未加餐']), cur, '未加餐')}
+    <div style="margin-top:8px;display:${other?'block':'none'}">
+      <input type="text" class="txtline" data-in="snack.${k}Other" value="${esc(r.snack[k+'Other'])}" placeholder="吃了什么？大概多少量？">
+    </div>
+  </div>`;
+}
+function ring(pct,size){
+  const rad=(size/2)-4, c=2*Math.PI*rad, off=c*(1-pct/100);
+  return `<div class="ring" style="width:${size}px;height:${size}px;flex-basis:${size}px">
+    <svg viewBox="0 0 ${size} ${size}">
+      <circle class="track" cx="${size/2}" cy="${size/2}" r="${rad}"/>
+      <circle class="bar" id="ringbar" cx="${size/2}" cy="${size/2}" r="${rad}"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    </svg>
+    <div class="lbl" id="ringpct">${pct}<small>%</small></div>
+  </div>`;
+}
+
+/* 更新环 / 计数（不重绘表单，避免失焦） */
+function updateMeta(){
+  if(S.route!=='today') return;
+  const r=previewRec(S.date);
+  const c=completion(r);
+  const bar=$('#ringbar');
+  if(bar){
+    const rad=parseFloat(bar.getAttribute('r')), cc=2*Math.PI*rad;
+    bar.setAttribute('stroke-dashoffset',(cc*(1-c.pct/100)).toFixed(1));
+    bar.style.stroke = c.pct>=100?'var(--green2)':'var(--green)';
+  }
+  const p=$('#ringpct'); if(p) p.innerHTML=c.pct+'<small>%</small>';
+  const pm=$('.pmeta p'); if(pm) pm.innerHTML='已记录 <b>'+c.done+'</b> / '+c.total+' 项 · 剩余 '+(c.total-c.done)+' 项';
+
+  const secs={
+    morning:['sleep','wake','nightWake','nocturia'],
+    day:['gluten','gutDiet','nap','exercise','bowel','gas','dryEye','water','sweet'],
+    supp:['suppAsh','suppB','suppR5','suppSA'],
+    eve:['dinnerEnd','bedTime'],
+    red:['red1','red2','red3','red4','red5','red6','red7','red8','red9'],
+    snack:['snackm','snacka','snackn','snackTotal','fruit','nut']
+  };
+  Object.keys(secs).forEach(k=>{
+    const el=$('[data-count="'+k+'"]'); if(!el) return;
+    const list=secs[k], done=list.filter(x=>c.has(x)).length;
+    el.textContent=done+'/'+list.length;
+    el.classList.toggle('full',done===list.length);
+  });
+
+  const sd=$('#sleepDur'); if(sd){ const h=sleepHours(r); sd.textContent=h?'约 '+fmtDur(h*60):''; }
+  const nd=$('#napDur');
+  if(nd){ const a=isHM(r.napStart)?toMin(r.napStart):null, b=isHM(r.napEnd)?toMin(r.napEnd):null; nd.textContent=(a!=null&&b!=null)?fmtDur(((b-a)+1440)%1440):''; }
+  const rh=$('#sec-red .red-head .sum');
+  if(rh){ const some=Object.values(r.red).filter(v=>v==='some').length; rh.textContent='原则：尽量不吃，偶尔少量。当日触碰 '+some+' 项。'; }
+}
+
+/* =========================================================
+   趋势
+   ========================================================= */
+function recs(){ return Object.values(DB.records).filter(r=>r.updatedAt).map(migrate).sort((a,b)=>a.date<b.date?-1:1); }
+
+function chartLine(labels, series, opt){
+  opt=opt||{};
+  const W=680, H=opt.h||200, PL=46, PR=16, PT=18, PB=30;
+  const all=series.reduce((a,s)=>a.concat(s.pts.filter(v=>v!=null)),[]);
+  if(!all.length) return '<div class="chart-empty">还没有足够的数据</div>';
+  let lo=Math.min.apply(null,all), hi=Math.max.apply(null,all);
+  if(opt.min!=null) lo=opt.min; if(opt.max!=null) hi=opt.max;
+  if(hi===lo){ hi=lo+1; }
+  const pad=(hi-lo)*0.14 || 1;
+  if(opt.min==null) lo-=pad;
+  if(opt.max==null) hi+=pad;
+  const n=labels.length;
+  const X=i=> n===1 ? PL+(W-PL-PR)/2 : PL+i*(W-PL-PR)/(n-1);
+  const Y=v=> H-PB-(v-lo)/(hi-lo)*(H-PT-PB);
+
+  let g='';
+  for(let i=0;i<=3;i++){
+    const v=lo+(hi-lo)*i/3, y=Y(v);
+    g+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="#EFEAE0" stroke-width="1"/>';
+    g+='<text x="'+(PL-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8B9A90">'+(Math.round(v*10)/10)+'</text>';
+  }
+  // x labels: 最多 6 个
+  const step=Math.max(1,Math.ceil(n/6));
+  labels.forEach((l,i)=>{ if(i%step===0||i===n-1) g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10" fill="#8B9A90">'+l+'</text>'; });
+
+  let paths='';
+  series.forEach(s=>{
+    let d='', started=false;
+    s.pts.forEach((v,i)=>{
+      if(v==null) return;
+      d += (started?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';
+      started=true;
+    });
+    if(!started) return;
+    if(s.area){
+      paths+='<path d="'+d+'L'+X(n-1).toFixed(1)+' '+(H-PB)+' L'+X(0).toFixed(1)+' '+(H-PB)+' Z" fill="'+s.color+'" opacity=".07"/>';
+    }
+    paths+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    s.pts.forEach((v,i)=>{ if(v!=null) paths+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="2.6" fill="#fff" stroke="'+s.color+'" stroke-width="1.8"/>'; });
+  });
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+g+paths+'</svg>';
+}
+function chartBars(labels, values, opt){
+  opt=opt||{};
+  const W=680,H=opt.h||170,PL=42,PR=14,PT=14,PB=28;
+  if(!values.filter(v=>v!=null).length) return '<div class="chart-empty">还没有足够的数据</div>';
+  const max=opt.max||Math.max.apply(null,values.filter(v=>v!=null))*1.1;
+  const n=values.length;
+  const bw=Math.min(30,(W-PL-PR)/n*0.62);
+  let g='';
+  for(let i=0;i<=2;i++){
+    const y=H-PB-(H-PT-PB)*i/2;
+    g+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="#EFEAE0"/>';
+    g+='<text x="'+(PL-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8B9A90">'+(Math.round(max*i/2*10)/10)+'</text>';
+  }
+  const step=Math.max(1,Math.ceil(n/7));
+  values.forEach((v,i)=>{
+    const cx=PL+(i+0.5)*(W-PL-PR)/n;
+    if(v!=null){
+      const h=Math.max(2,(v/max)*(H-PT-PB));
+      g+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(H-PB-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="'+(opt.color||'#2A7A62')+'" opacity=".82"/>';
+    }
+    if(i%step===0||i===n-1) g+='<text x="'+cx.toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle" font-size="10" fill="#8B9A90">'+labels[i]+'</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+g+'</svg>';
+}
+
+function viewTrend(){
+  const rs=recs();
+  if(!rs.length){
+    return `
+    <header class="page-head">
+      <div class="kicker">Trends</div>
+      <div class="date-row"><div><h1>30 天趋势</h1>
+        <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">积累几天记录后，这里会长出曲线</div></div></div>
+    </header>
+    <section class="card"><div class="card-b" style="padding:40px 22px;text-align:center">
+      <div style="font-family:var(--serif);font-size:20px;margin-bottom:8px">先记下第一天</div>
+      <p style="font-size:13px;color:var(--ink2);margin:0 0 20px;line-height:1.8">
+        体重、血压、睡眠时长、打卡完成度、连续天数都会自动汇总成图表。<br>也可以在「设置」里载入演示数据先看效果。
+      </p>
+      <button class="btn solid" data-act="goToday" style="padding:10px 24px">去今天打卡</button>
+    </div></section>`;
+  }
+  const last20=rs.slice(-20);
+  const labels=last20.map(r=>{ const d=parseISO(r.date); return (d.getMonth()+1)+'/'+d.getDate(); });
+
+  /* 统计 */
+  const wRecs=rs.filter(r=>r.weight!==''&&r.weight!=null).slice(-10);
+  const bps=[]; rs.forEach(r=>(r.bp||[]).forEach(b=>{ if(b.sys||b.dia) bps.push({date:b.d||r.date,sys:+b.sys||null,dia:+b.dia||null,pulse:+b.pulse||null}); }));
+  const sleeps=rs.map(r=>sleepHours(r)).filter(v=>v!=null);
+  const avgSleep=sleeps.length?sleeps.reduce((a,b)=>a+b,0)/sleeps.length:null;
+  const avgSys=bps.length?bps.filter(b=>b.sys).reduce((a,b)=>a+b.sys,0)/bps.filter(b=>b.sys).length:null;
+  const avgDia=bps.length?bps.filter(b=>b.dia).reduce((a,b)=>a+b.dia,0)/bps.filter(b=>b.dia).length:null;
+  const doneDays=rs.filter(r=>r.done).length;
+  const waterOk=rs.filter(r=>r.water==='达标').length;
+  const waterRate=rs.length?Math.round(waterOk/rs.length*100):0;
+  const suppRate=rs.length?Math.round(rs.filter(r=>r.supp.ash&&r.supp.b&&r.supp.r5m&&r.supp.r5e&&r.supp.saAm&&r.supp.saPm).length/rs.length*100):0;
+  const redBad=rs.reduce((a,r)=>a+Object.values(r.red).filter(v=>v==='some').length,0);
+
+  const wSeries=[{color:'#1A5C4A',area:true,pts:last20.map(r=> r.weight!==''&&r.weight!=null?+r.weight:null)}];
+  const bpSeries=[
+    {color:'#1A5C4A',pts:last20.map(r=>{ const b=(r.bp||[]).filter(x=>x.sys)[0]; return b?+b.sys:null; })},
+    {color:'#A9741F',pts:last20.map(r=>{ const b=(r.bp||[]).filter(x=>x.dia)[0]; return b?+b.dia:null; })}
+  ];
+  const sleepSeries=[{color:'#2A7A62',pts:last20.map(r=>sleepHours(r))}];
+
+  return `
+  <header class="page-head">
+    <div class="kicker">Trends</div>
+    <div class="date-row"><div><h1>30 天趋势</h1>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">共 ${rs.length} 天记录 · 已打卡 ${doneDays} 天 · 连续 ${streak()} 天</div>
+    </div></div>
+  </header>
+
+  <div class="stat-grid">
+    <div class="stat"><div class="k">平均睡眠</div><div class="v">${avgSleep?avgSleep.toFixed(1):'—'}<small>h</small></div><div class="d">${avgSleep?(avgSleep>=7?'达标':'偏少'):'暂无'}</div></div>
+    <div class="stat"><div class="k">平均血压</div><div class="v" style="font-size:17px">${avgSys?Math.round(avgSys):'—'}/${avgDia?Math.round(avgDia):'—'}</div><div class="d">mmHg</div></div>
+    <div class="stat"><div class="k">饮水达标率</div><div class="v">${waterRate}<small>%</small></div><div class="d">${waterOk}/${rs.length} 天</div></div>
+    <div class="stat"><div class="k">补剂完成率</div><div class="v">${suppRate}<small>%</small></div><div class="d">红灯触碰 ${redBad} 次</div></div>
+  </div>
+
+  <section class="card chart-card">
+    <div class="chart-h"><h3>体重</h3><span class="u">kg · 每周 1 次</span></div>
+    ${chartLine(labels,wSeries,{h:200})}
+    ${wRecs.length?`<div class="hint">最近 ${wRecs.length} 次：${wRecs.map(r=>fmtMD(r.date)+' '+r.weight+'kg').join('　')}</div>`:''}
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-h"><h3>血压</h3><span class="u">mmHg</span>
+      <div class="legend"><span><i style="background:#1A5C4A"></i>收缩压</span><span><i style="background:#A9741F"></i>舒张压</span></div>
+    </div>
+    ${chartLine(labels,bpSeries,{h:200,min:50,max:160})}
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-h"><h3>睡眠时长</h3><span class="u">小时</span></div>
+    ${chartBars(labels,last20.map(r=>sleepHours(r)),{h:170,max:10,color:'#2A7A62'})}
+    <div class="hint">目标 7–8 小时。断点表示当天未记录入睡/清醒时间。</div>
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-h"><h3>打卡完成度</h3><span class="u">%</span></div>
+    ${chartBars(labels,last20.map(r=>completion(r).pct),{h:150,max:100,color:'#17594A'})}
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-h"><h3>最近 30 天</h3><span class="u">颜色越深完成度越高</span></div>
+    ${heatmap()}
+  </section>
+  `;
+}
+function heatmap(){
+  const days=[];
+  for(let i=29;i>=0;i--) days.push(addDays(todayISO(),-i));
+  const cells=days.map(d=>{
+    const r=DB.records[d];
+    const p=r?completion(migrate(r)).pct:0;
+    const cls=p>=90?'d4':p>=65?'d3':p>=35?'d2':p>0?'d1':'';
+    return '<i class="'+cls+(d===todayISO()?' today':'')+'" title="'+d+' · '+p+'%"></i>';
+  }).join('');
+  return '<div class="heat">'+cells+'</div><div class="heat-leg"><span>少</span><i style="background:#F1EDE3"></i><i style="background:#DCEBE2"></i><i style="background:#A9CFBC"></i><i style="background:#5E9C81"></i><i style="background:#2A7A62"></i><span>多</span></div>';
+}
+
+/* =========================================================
+   记录
+   ========================================================= */
+function viewHistory(){
+  const rs=recs().slice().reverse();
+  if(!rs.length){
+    return `<header class="page-head"><div class="kicker">Records</div><div class="date-row"><div><h1>打卡记录</h1>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">还没有记录，从今天开始吧</div></div></div></header>
+      <section class="card"><div class="card-b" style="padding:34px 20px;text-align:center;color:var(--ink3);font-size:13px">
+      每天的打卡内容会自动保存在这里，可以随时回看、补记。</div></section>`;
+  }
+  return `
+  <header class="page-head">
+    <div class="kicker">Records</div>
+    <div class="date-row"><div><h1>打卡记录</h1>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">共 ${rs.length} 天 · 点击任意一天可修改</div>
+    </div><div class="date-nav"><button class="btn" data-act="export">导出</button></div></div>
+  </header>
+  <section class="card">
+    ${rs.map(r=>{
+      const c=completion(r), s=dayScore(r);
+      const some=Object.values(r.red).filter(v=>v==='some').length;
+      const h=sleepHours(r);
+      const tags=[];
+      if(h) tags.push('<span class="h-tag ok">睡眠 '+(Math.round(h*10)/10)+'h</span>');
+      if(r.water==='达标') tags.push('<span class="h-tag ok">饮水达标</span>');
+      if(r.gluten==='有') tags.push('<span class="h-tag bad">含麸质</span>');
+      if(some) tags.push('<span class="h-tag warn">红灯 '+some+'</span>');
+      if(r.weight) tags.push('<span class="h-tag">'+r.weight+'kg</span>');
+      return `<div class="h-item" data-act="open" data-date="${r.date}">
+        <div class="h-date">${fmtMD(r.date)}<small>${wk(r.date)}${r.done?' · 已打卡':''}</small></div>
+        <div class="h-bars">${tags.join('')||'<span class="h-tag">'+ (c.pct>0?'已填 '+c.pct+'%':'空白') +'</span>'}</div>
+        <div class="h-pct">${c.pct}%</div>
+      </div>`;
+    }).join('')}
+  </section>`;
+}
+
+/* =========================================================
+   指南
+   ========================================================= */
+const RED=[
+  {n:1,name:'添加糖与甜食',foods:'奶茶、含糖饮料、果汁、糖果、蛋糕、夹心饼干、冰淇淋、蜂蜜、甜豆浆'},
+  {n:2,name:'高 GI 精制碳水',foods:'白粥、白米饭、白面包、馒头、米粉、糯米制品、即食甜麦片'},
+  {n:3,name:'高 GI 水果',foods:'西瓜、荔枝、龙眼、榴莲、菠萝、熟香蕉、芒果、哈密瓜、柿子、葡萄干、蜜饯果干；果汁（含鲜榨）'},
+  {n:4,name:'含麸质食物',foods:'面条、饺子、包子、小麦面包、黑麦大麦制品、啤酒、普通酱油'},
+  {n:5,name:'油炸与高脂',foods:'炸鸡、薯条、油条、薯片、肥肉、奶油、黄油、起酥点心'},
+  {n:6,name:'反式脂肪与植脂末',foods:'植脂奶茶、代可可脂巧克力、人造奶油、廉价曲奇、蛋黄派'},
+  {n:7,name:'加工肉与高钠零食',foods:'香肠、火腿、培根、方便面、辣条、腌菜、咸味薯片'},
+  {n:8,name:'酒精与含咖啡因',foods:'啤酒、白酒、红酒、咖啡、浓茶、能量饮料、可乐（睡前尤其避开）'},
+  {n:9,name:'“伪健康”陷阱',foods:'水果干、果蔬脆片、粗粮饼干、无糖糕点、果汁奶昔、风味燕麦杯'}
+];
+
+function viewGuide(){
+  const snackRows=[
+    ['1 优质蛋白','每次 1 份，升糖极低','无糖希腊酸奶 100–150g（GI≈11）、水煮蛋 1–2 个、低脂奶酪 30g、原味豆腐干 50g'],
+    ['2 低 GI 蔬菜','低卡高纤，不限量','黄瓜、圣女果、番茄、芹菜条、西兰花、秋葵、生菜、菠菜、芦笋、西葫芦、彩椒、蘑菇、茄子、小白菜'],
+    ['3 无麸质谷物杂豆','主食类加餐','水煮鹰嘴豆 30–50g（GI33）、无麸质认证燕麦 30g、藜麦、纯荞麦、糙米饭、小米'],
+    ['4 低糖水果','每日 200–350g','草莓（GI22）、柚子（GI25）、蓝莓（GI53）、苹果（GI36）、猕猴桃、樱桃（GI22）；整果优先，不榨汁'],
+    ['5 坚果种子','每日 15–20g 封顶','原味杏仁（GI15）、核桃、奇亚籽、南瓜子——选原味，不加盐不裹糖'],
+    ['6 解馋小食','适量','85%+ 黑巧 1–2 小块（10–20g）、魔芋丝结、无糖龟苓膏、冻干草莓'],
+    ['7 搭配黄金法则','压低餐后血糖','碳水＋蛋白质／健康脂肪：苹果配酸奶、糙米饼配坚果酱、蓝莓配奶酪']
+  ];
+  return `
+  <header class="page-head">
+    <div class="kicker">Reference</div>
+    <div class="date-row"><div><h1>速查指南</h1>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">打卡时拿不准吃什么，翻这里</div></div></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">01</span><h2>含麸质食物</h2><span class="sec-sub">需避开</span></div>
+    <div class="card-b" style="padding-bottom:18px">
+      <p style="font-size:13px;color:var(--ink2);line-height:1.8;margin:6px 0 0">
+        小麦、大麦、黑麦、普通燕麦；面包、馒头、包子、饺子、面条、蛋糕、饼干、糕点、披萨；
+        面酱、沙拉酱、酱卤／香肠／丸子等加工品；啤酒、麦芽饮料。
+      </p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">02</span><h2>加餐食品参考</h2></div>
+    <div class="card-b" style="padding:0 20px 14px">
+      <table class="guide-tbl">
+        <thead><tr><th>类别</th><th>可选食物与要点</th></tr></thead>
+        <tbody>${snackRows.map(r=>'<tr><td>'+r[0]+'<br><span style="font-weight:400;color:var(--ink3);font-size:11px">'+r[1]+'</span></td><td>'+r[2]+'</td></tr>').join('')}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">03</span><h2>三条判断口诀</h2></div>
+    <div class="card-b" style="padding-bottom:18px">
+      <div class="tips" style="margin-top:6px">
+        <div class="tip"><b>1</b><span>配料表出现 <b style="display:inline;background:none;width:auto;height:auto;border-radius:0;margin:0;color:var(--ink)">白砂糖、麦芽糊精、植脂末、起酥油</b>——放下。</span></div>
+        <div class="tip"><b>2</b><span>“无糖”不等于低 GI 或低脂，无糖饼干照样高油高碳水。</span></div>
+        <div class="tip"><b>3</b><span>优先原形食物：看得见原本长什么样的，通常最稳妥。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">04</span><h2>选购提醒</h2></div>
+    <div class="card-b" style="padding-bottom:18px">
+      <div class="tips" style="margin-top:6px">
+        <div class="tip"><b>·</b><span><b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">认准标识</b>：燕麦选“无麸质认证”，荞麦选 100% 纯荞麦，避开掺小麦的“荞麦面”。</span></div>
+        <div class="tip"><b>·</b><span><b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">看配料表</b>：无添加糖、无反式脂肪、钠＜300mg/100g。</span></div>
+        <div class="tip"><b>·</b><span><b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">看得出原形</b>：鸡蛋、黄瓜、原味坚果这类天然食物最稳妥。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">05</span><h2>补剂时间表</h2></div>
+    <div class="card-b" style="padding:0 20px 14px">
+      <table class="guide-tbl">
+        <thead><tr><th>时间</th><th>补剂</th></tr></thead>
+        <tbody>
+          <tr><td>晨起空腹</td><td>SA100 1 袋（舌下含服）</td></tr>
+          <tr><td>早餐</td><td>复合 B 族 1 片 · 肠道 5R 1 瓶</td></tr>
+          <tr><td>晚餐</td><td>肠道 5R 1 瓶</td></tr>
+          <tr><td>睡前</td><td>Ashwagandha 南非醉茄 1 粒 · SA100 1 袋</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">06</span><h2>测量规范</h2></div>
+    <div class="card-b" style="padding-bottom:18px">
+      <div class="tips" style="margin-top:6px">
+        <div class="tip"><b>·</b><span><b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">体重</b>：每周 1 次，排空大小便后着轻量衣物，固定同一台体重计。</span></div>
+        <div class="tip"><b>·</b><span><b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">血压</b>：每周 2 次，不限时间，但需在平静状态下测量，坐位休息 5 分钟后测。</span></div>
+      </div>
+    </div>
+  </section>
+  `;
+}
+
+/* =========================================================
+   设置
+   ========================================================= */
+function viewSetting(){
+  const s=DB.settings, rs=recs();
+  const base=Object.assign({},BASE_FIELDS,s.base||{});
+  return `
+  <header class="page-head">
+    <div class="kicker">Settings</div>
+    <div class="date-row"><div><h1>设置</h1>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:5px">计划信息与数据管理</div></div></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">A</span><h2>打卡人</h2></div>
+    <div class="card-b">
+      <div class="set-row"><div class="lab">称呼</div><div class="ctl"><input class="tin" style="width:130px;text-align:right" data-set="name" value="${esc(s.name)}"></div></div>
+      <div class="set-row"><div class="lab">计划开始日<em>用于计算“第 N 天”</em></div><div class="ctl"><input type="date" class="tin" data-set="start" value="${s.start}"></div></div>
+      <div class="set-row"><div class="lab">周期天数</div><div class="ctl"><input type="number" class="nin" data-set="cycle" value="${s.cycle}"><span style="font-size:12px;color:var(--ink3)">天</span></div></div>
+      <div class="set-row"><div class="lab">目标体重<em>选填</em></div><div class="ctl"><input type="number" step="0.1" class="nin" data-set="targetWeight" value="${s.targetWeight}" placeholder="—"><span style="font-size:12px;color:var(--ink3)">kg</span></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">B</span><h2>每日基础值</h2><span class="sec-sub">新建当天记录时自动带入</span></div>
+    <div class="card-b">
+      <div class="set-row"><div class="lab">体重<em>每天只需改数字</em></div><div class="ctl"><input type="number" step="0.1" inputmode="decimal" class="nin" data-base="weight" value="${esc(base.weight)}"><span style="font-size:12px;color:var(--ink3)">kg</span></div></div>
+      <div class="set-row"><div class="lab">入睡时间</div><div class="ctl"><input type="text" class="tin tin-time" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" data-base="sleep" value="${esc(base.sleep)}"></div></div>
+      <div class="set-row"><div class="lab">清醒时间</div><div class="ctl"><input type="text" class="tin tin-time" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" data-base="wake" value="${esc(base.wake)}"></div></div>
+      <div class="set-row"><div class="lab">晚餐结束</div><div class="ctl"><input type="text" class="tin tin-time" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" data-base="dinnerEnd" value="${esc(base.dinnerEnd)}"></div></div>
+      <div class="set-row"><div class="lab">上床睡觉</div><div class="ctl"><input type="text" class="tin tin-time" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" data-base="bedTime" value="${esc(base.bedTime)}"></div></div>
+      <div class="hint" style="padding:0 2px">新建一天的记录时会先沿用前一天的数值，没有前一天才用这里的基础值。时间可写 <b>24:00</b> 表示次日零点，也可直接输 <b>2400</b>。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">C</span><h2>数据</h2><span class="sec-sub">${rs.length} 天记录</span></div>
+    <div class="card-b">
+      <div class="set-row"><div class="lab">导出备份<em>JSON 可在任何设备导入</em></div><div class="ctl">
+        <button class="btn" data-act="expJSON">导出 JSON</button>
+        <button class="btn" data-act="expCSV">导出 CSV</button>
+      </div></div>
+      <div class="set-row"><div class="lab">导入备份<em>会合并到现有数据</em></div><div class="ctl">
+        <button class="btn" data-act="impJSON">选择文件</button>
+      </div></div>
+      <div class="set-row"><div class="lab">演示数据<em>生成近 20 天样例，便于预览趋势</em></div><div class="ctl">
+        <button class="btn" data-act="demo">载入</button>
+      </div></div>
+      <div class="set-row"><div class="lab" style="color:var(--red)">清空全部数据<em>不可恢复，请先导出备份</em></div><div class="ctl">
+        <button class="btn danger" data-act="clear">清空</button>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="sec-n">D</span><h2>使用说明</h2></div>
+    <div class="card-b" style="padding-bottom:18px">
+      <div class="tips" style="margin-top:6px">
+        <div class="tip"><b>1</b><span>每天打开这个页面，日期默认是今天，逐项填写即可，<b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">所有改动自动保存在本机</b>。</span></div>
+        <div class="tip"><b>2</b><span>填完点最下方“完成今日打卡”，会生成当天评分，并计入连续天数。</span></div>
+        <div class="tip"><b>3</b><span>漏填的日子可以用日期右侧的箭头翻回去补记。</span></div>
+        <div class="tip"><b>4</b><span>数据只存在这台设备的浏览器里。换设备、清理浏览器缓存前，请先导出 JSON 备份。</span></div>
+        <div class="tip"><b>5</b><span>体重、入睡、清醒、晚餐结束、上床时间会<b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">沿用前一天</b>，每天只改有变化的地方；默认值可在上方“每日基础值”调整。</span></div>
+        <div class="tip"><b>6</b><span>打卡完成后点「导出 PDF 报告」，在打印窗口把目标改为<b style="display:inline;background:none;width:auto;height:auto;color:var(--ink)">另存为 PDF</b>，即得当天的完整报告，可直接发给生命管理医生；翻到往日也能补导出。</span></div>
+      </div>
+    </div>
+  </section>
+  `;
+}
+
+/* =========================================================
+   事件
+   ========================================================= */
+function setPath(obj,path,val){
+  const p=path.split('.');
+  let o=obj;
+  for(let i=0;i<p.length-1;i++){ if(!o[p[i]]) o[p[i]]={}; o=o[p[i]]; }
+  o[p[p.length-1]]=val;
+}
+function getPath(obj,path){
+  return path.split('.').reduce((o,k)=> (o==null?o:o[k]), obj);
+}
+
+document.addEventListener('click',function(e){
+  const nav=e.target.closest('.nav a, .tabbar a');
+  if(nav){
+    e.preventDefault();
+    S.route=nav.getAttribute('href').slice(1);
+    S.date=todayISO();
+    render(); window.scrollTo(0,0);
+    return;
+  }
+  /* 分段选择 / 标签：不依赖 data-act，优先处理 */
+  const sb0=e.target.closest('.seg button');
+  const cb0=e.target.closest('.chipset .chip');
+  if(sb0||cb0){ handleChoice(sb0,cb0); return; }
+
+  const t=e.target.closest('[data-act]');
+  if(!t) return;
+  const act=t.getAttribute('data-act');
+
+  if(act==='date'){
+    S.date=addDays(S.date,+t.getAttribute('data-d'));
+    render();
+    window.scrollTo({top:0,behavior:'smooth'});
+    return;
+  }
+  if(act==='pill'){
+    const r=getRec(S.date,true);
+    const p=t.getAttribute('data-path');
+    setPath(r,p,!getPath(r,p));
+    t.classList.toggle('on');
+    touch(r); updateMeta();
+    return;
+  }
+  if(act==='addbp'){
+    const r=getRec(S.date,true);
+    r.bp.push({d:S.date,sys:'',dia:'',pulse:'',t:''});
+    touch(r);
+    $('#bpList').innerHTML=bpRows(r);
+    const last=$('#bpList .bp-row:last-child input[data-k="sys"]');
+    if(last) last.focus();
+    return;
+  }
+  if(act==='delbp'){
+    const r=getRec(S.date,true);
+    r.bp.splice(+t.getAttribute('data-i'),1);
+    touch(r); $('#bpList').innerHTML=bpRows(r); updateMeta();
+    return;
+  }
+  if(act==='allSupp'){
+    const r=getRec(S.date,true);
+    ['ash','b','r5m','r5e','saAm','saPm'].forEach(k=>r.supp[k]=true);
+    touch(r);
+    $$('.pill[data-path^="supp."]').forEach(p=>p.classList.add('on'));
+    updateMeta();
+    return;
+  }
+  if(act==='allRed'){
+    const r=getRec(S.date,true);
+    for(let i=1;i<=9;i++) r.red[i]='没吃';
+    touch(r);
+    $$('.seg[data-path^="red."]').forEach(s=>{
+      $$('button',s).forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')==='没吃'));
+    });
+    updateMeta();
+    return;
+  }
+  if(act==='allSnack'){
+    const r=getRec(S.date,true);
+    ['m','a','n'].forEach(k=>{ r.snack[k]=['未加餐']; r.snack[k+'Other']=''; });
+    touch(r);
+    $$('.snack-slot').forEach(slot=>{
+      const k=slot.getAttribute('data-slot');
+      const cs=$$('.chip',slot);
+      if(!cs.length) return;
+      cs.forEach(c=>c.classList.toggle('on', c.getAttribute('data-v')==='未加餐'));
+      const box=$('[data-in="snack.'+k+'Other"]');
+      if(box) box.parentElement.style.display='none';
+    });
+    updateMeta();
+    return;
+  }
+  if(act==='finish'){ openFinish(); return; }
+  if(act==='pdf'){ exportPDF(); return; }
+  if(act==='open'){
+    S.date=t.getAttribute('data-date'); S.route='today';
+    render(); window.scrollTo(0,0);
+    return;
+  }
+  if(act==='export'){ doExport('csv'); return; }
+  if(act==='expJSON'){ doExport('json'); return; }
+  if(act==='expCSV'){ doExport('csv'); return; }
+  if(act==='impJSON'){ $('#importFile').click(); return; }
+  if(act==='demo'){ seedDemo(); return; }
+  if(act==='clear'){
+    openModal('清空全部数据？','这会删除本机所有打卡记录，且不可恢复。建议先导出 JSON 备份。',
+      '<button class="btn" data-act="closeModal">取消</button><button class="btn solid" style="background:var(--red);border-color:var(--red)" data-act="clearYes">确认清空</button>');
+    return;
+  }
+  if(act==='clearYes'){
+    DB={settings:Object.assign({},DEFAULT_SETTINGS),records:{}};
+    saveNow();
+    closeModal(); S.date=todayISO(); S.route='today'; render();
+    return;
+  }
+  if(act==='closeModal'){ closeModal(); return; }
+  if(act==='goToday'){ S.route='today'; S.date=todayISO(); render(); window.scrollTo(0,0); return; }
+});
+
+/* 单选 / 多选标签的通用处理 */
+function handleChoice(sb,cb){
+  if(sb){
+    const segEl=sb.parentElement, path=segEl.getAttribute('data-path');
+    const r=getRec(S.date,true);
+    $$('button',segEl).forEach(b=>b.classList.remove('on'));
+    sb.classList.add('on');
+    setPath(r,path,sb.getAttribute('data-v'));
+    touch(r);
+    if(path==='nap'){
+      const nt=$('#napTimes'); if(nt) nt.style.display = r.nap==='已午睡'?'flex':'none';
+    }
+    updateMeta();
+    return;
+  }
+  const set=cb.parentElement, path=set.getAttribute('data-multi'), ex=set.getAttribute('data-ex');
+  const v=cb.getAttribute('data-v');
+  const r=getRec(S.date,true);
+  let arr=(getPath(r,path)||[]).slice();
+  if(v===ex){ arr = arr.indexOf(v)>=0 ? [] : [v]; }
+  else{
+    if(arr.indexOf(v)>=0) arr=arr.filter(x=>x!==v);
+    else arr.push(v);
+    if(ex) arr=arr.filter(x=>x!==ex);
+  }
+  setPath(r,path,arr);
+  touch(r);
+  $$('.chip',set).forEach(c=>c.classList.toggle('on',arr.indexOf(c.getAttribute('data-v'))>=0));
+  const slot=cb.closest('.snack-slot');
+  if(slot){
+    const k=slot.getAttribute('data-slot');
+    const box=$('[data-in="snack.'+k+'Other"]');
+    if(box){ const wrap=box.parentElement;
+      wrap.style.display = arr.indexOf('其他')>=0?'block':'none';
+      if(wrap.style.display==='block') box.focus();
+    }
+  }
+  updateMeta();
+}
+
+/* 输入 */
+document.addEventListener('input',function(e){
+  const el=e.target;
+  if(el.id==='importFile') return;
+
+  if(el.hasAttribute('data-set')){
+    const k=el.getAttribute('data-set');
+    let v=el.value;
+    if(k==='cycle') v=Math.max(1,parseInt(v||'30',10));
+    DB.settings[k]=v; persist();
+    if(k==='start'||k==='cycle'||k==='name'){
+      renderNav();
+    }
+    return;
+  }
+  if(el.hasAttribute('data-base')){
+    const k=el.getAttribute('data-base');
+    let v=el.value;
+    if(el.hasAttribute('data-time') && /^\d{4}$/.test(v)){ v=normTime(v); el.value=v; }
+    DB.settings.base=DB.settings.base||{};
+    DB.settings.base[k]=v;
+    persist();
+    return;
+  }
+  if(el.hasAttribute('data-bp')){
+    const r=getRec(S.date,true);
+    const i=+el.getAttribute('data-bp'), k=el.getAttribute('data-k');
+    if(!r.bp[i]) r.bp[i]={};
+    r.bp[i][k]=el.value;
+    touch(r);
+    return;
+  }
+  if(el.hasAttribute('data-in')){
+    const path=el.getAttribute('data-in');
+    let v=el.value;
+    /* 时间框：输满 4 位数字即时补成 HH:MM */
+    if(el.hasAttribute('data-time') && /^\d{4}$/.test(v)){ v=normTime(v); el.value=v; }
+    const r=getRec(S.date,true);
+    setPath(r,path,v);
+    touch(r);
+    if(path==='sleep'||path==='wake'||path==='napStart'||path==='napEnd') updateMeta();
+    return;
+  }
+});
+
+/* 时间框：聚焦全选，失焦补齐格式 */
+document.addEventListener('focusin',function(e){
+  const el=e.target;
+  if(el && el.hasAttribute && el.hasAttribute('data-time')){
+    setTimeout(function(){ try{ el.select(); }catch(_e){} },0);
+  }
+});
+document.addEventListener('focusout',function(e){
+  const el=e.target;
+  if(!el || !el.hasAttribute || !el.hasAttribute('data-time')) return;
+  const v=normTime(el.value);
+  el.value=v;
+  if(el.hasAttribute('data-base')){
+    DB.settings.base=DB.settings.base||{};
+    DB.settings.base[el.getAttribute('data-base')]=v;
+    persist();
+    return;
+  }
+  if(el.hasAttribute('data-in')){
+    const r=getRec(S.date,true);
+    setPath(r,el.getAttribute('data-in'),v);
+    touch(r);
+    updateMeta();
+  }
+});
+
+/* 导入 */
+$('#importFile').addEventListener('change',function(e){
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=function(){
+    try{
+      const data=JSON.parse(rd.result);
+      const recs=data.records||data;
+      let n=0;
+      Object.keys(recs).forEach(d=>{
+        if(recs[d]&&recs[d].date){ DB.records[d]=migrate(recs[d]); n++; }
+      });
+      if(data.settings) DB.settings=Object.assign({},DB.settings,data.settings);
+      saveNow();
+      alert('已导入 '+n+' 天记录');
+      render();
+    }catch(err){ alert('文件格式不正确，无法导入'); }
+  };
+  rd.readAsText(f);
+  e.target.value='';
+});
+
+/* =========================================================
+   打卡完成弹层
+   ========================================================= */
+function openFinish(){
+  const r=getRec(S.date,true);
+  const c=completion(r);
+  if(c.done<6){ alert('至少记录几项再打卡吧'); return; }
+  const s=dayScore(r);
+  const h=sleepHours(r);
+  const some=Object.values(r.red).filter(v=>v==='some').length;
+  const suppDone=['ash','b','r5m','r5e','saAm','saPm'].filter(k=>r.supp[k]).length;
+
+  const lines=[];
+  if(h) lines.push((h>=7&&h<=8.5?'睡眠 '+h.toFixed(1)+' 小时，节奏不错':'睡眠 '+h.toFixed(1)+' 小时，'+(h<7?'偏少，今晚早点躺下':'略长，注意作息'))+ '');
+  if(r.water==='达标') lines.push('饮水 2000ml 达标');
+  if(r.gluten==='无') lines.push('全天无麸质，肠道压力小');
+  if(r.gluten==='有') lines.push('今天有麸质摄入，明天留意腹胀与排气');
+  if(suppDone===6) lines.push('6 个补剂时段全部按时');
+  else if(suppDone>0) lines.push('补剂完成 '+suppDone+'/6 个时段');
+  if(some===0) lines.push('饮食红灯 9 项全部守住');
+  else lines.push('红灯触碰 '+some+' 项，明天注意避开');
+  if(r.exercise.length) lines.push('运动：'+r.exercise.join('、')+(r.exerciseNote?' · '+r.exerciseNote:''));
+  if(c.done<c.total) lines.push('还有 '+(c.total-c.done)+' 项未填，可以随时补充');
+
+  const cyc=DB.settings.cycle||30, idx=dayIndex(S.date)||1;
+  openModal(
+    s.score>=85?'状态很好':s.score>=70?'稳住了':'明天再往前走一点',
+    '第 '+idx+' / '+cyc+' 天 · '+fmtMD(S.date)+' '+wk(S.date),
+    '<div class="m-actions" style="flex-direction:column;gap:10px">'+
+      '<div style="display:flex;gap:12px;width:100%;justify-content:center;margin-bottom:6px">'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+s.score+'</div><div style="font-size:10.5px;color:var(--ink3)">今日评分</div></div>'+
+        '<div style="width:1px;background:var(--line)"></div>'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+c.pct+'%</div><div style="font-size:10.5px;color:var(--ink3)">表单完成</div></div>'+
+        '<div style="width:1px;background:var(--line)"></div>'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+(streak()+ (r.done?0:1))+'</div><div style="font-size:10.5px;color:var(--ink3)">连续天数</div></div>'+
+      '</div>'+
+      '<div class="m-list" style="width:100%">'+lines.map(l=>'<div class="m-line"><i></i><span>'+l+'</span></div>').join('')+'</div>'+
+      '<button class="btn-primary" data-act="doCheckin" style="width:100%;justify-content:center"><svg viewBox="0 0 20 20"><path d="M4 10.4l3.6 3.6L16 5.6"/></svg>确认打卡</button>'+
+      '<button class="btn" data-act="closeModal" style="width:100%">稍后再说</button>'+
+    '</div>'
+  );
+}
+
+document.addEventListener('click',function(e){
+  const t=e.target.closest('[data-act="doCheckin"]');
+  if(!t) return;
+  const r=getRec(S.date,true);
+  const now=new Date();
+  r.done=true;
+  r.doneAt=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  touch(r);
+  closeModal();
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+  openDone(r);
+});
+
+/* 打卡完成层：一键导出 PDF */
+function openDone(r){
+  const c=completion(r), s=dayScore(r);
+  const cyc=DB.settings.cycle||30, idx=dayIndex(r.date)||1;
+  openModal('今日打卡已完成','第 '+idx+' / '+cyc+' 天 · '+fmtMD(r.date)+' '+wk(r.date),
+    '<div class="m-actions" style="flex-direction:column;gap:10px">'+
+      '<div style="display:flex;gap:12px;width:100%;justify-content:center;margin-bottom:4px">'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+c.done+'/'+c.total+'</div><div style="font-size:10.5px;color:var(--ink3)">表单完成</div></div>'+
+        '<div style="width:1px;background:var(--line)"></div>'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+s.score+'</div><div style="font-size:10.5px;color:var(--ink3)">今日评分</div></div>'+
+        '<div style="width:1px;background:var(--line)"></div>'+
+        '<div style="text-align:center"><div style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">'+streak()+'</div><div style="font-size:10.5px;color:var(--ink3)">连续天数</div></div>'+
+      '</div>'+
+      '<button class="btn-primary" data-act="pdf" style="width:100%;justify-content:center"><svg viewBox="0 0 20 20"><path d="M10 3.4v8.2M6.6 8.6L10 12l3.4-3.4M4 14.6v1.6h12v-1.6"/></svg>导出 PDF 报告</button>'+
+      '<div style="font-size:11px;color:var(--ink3);line-height:1.65;text-align:left;background:var(--surface2);border-radius:9px;padding:9px 11px">'+printHint()+'</div>'+
+      '<button class="btn" data-act="closeModal" style="width:100%">稍后再说</button>'+
+    '</div>');
+}
+
+function openModal(title,sub,body){
+  $('#modal').innerHTML=
+    '<div class="big">'+title+'</div>'+
+    '<p class="sub">'+sub+'</p>'+
+    body;
+  $('#mask').classList.add('on');
+}
+$('#mask').addEventListener('click',function(ev){ if(ev.target===$('#mask')) closeModal(); });
+function closeModal(){ $('#mask').classList.remove('on'); }
+
+/* =========================================================
+   当日健康报告（打印 / 导出 PDF）
+   ========================================================= */
+function rpV(v,unit){
+  if(v===''||v==null) return '<span class="rp-na">未记录</span>';
+  return esc(v)+(unit||'');
+}
+function rpYN(b){ return b?'<span class="rp-ok">✓</span>':'<span class="rp-na">—</span>'; }
+function rpDateCN(d){
+  const p=d.split('-');
+  return p[0]+'年'+parseInt(p[1],10)+'月'+parseInt(p[2],10)+'日';
+}
+function reportHTML(r){
+  const c=completion(r), s=dayScore(r), h=sleepHours(r);
+  const idx=dayIndex(r.date)||'-', cyc=DB.settings.cycle||30;
+  const some=Object.values(r.red).filter(v=>v==='some').length;
+  const suppKeys=[['ash','南非醉茄'],['b','复合 B 族'],['r5m','肠道 5R 早'],['r5e','肠道 5R 晚'],['saAm','SA100 晨'],['saPm','SA100 睡前']];
+  const suppDone=suppKeys.filter(k=>r.supp[k[0]]).length;
+  const napA=isHM(r.napStart)?r.napStart:'', napB=isHM(r.napEnd)?r.napEnd:'';
+  const napDur=(napA&&napB)?fmtDur(((toMin(napB)-toMin(napA))+1440)%1440):'';
+  const bp=(r.bp||[]).filter(b=>b&&(b.sys||b.dia));
+  const bpTxt=bp.length
+    ? bp.map(b=>esc(b.sys||'-')+'/'+esc(b.dia||'-')+(b.pulse?' 脉 '+esc(b.pulse):'')+(b.t?' · '+esc(b.t):'')).join('　')
+    : '<span class="rp-na">未测量</span>';
+  const sn=r.snack||{};
+  const snTxt=k=>{ const a=(sn[k]||[]); if(!a.length) return '<span class="rp-na">未记录</span>';
+    const other=sn[k+'Other']; return esc(a.join('、'))+(other?'（'+esc(other)+'）':''); };
+  const now=new Date();
+  const gen=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')
+    +' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const st=streak()+((r.done)?0:1);
+
+  /* 两栏一行：th 15% / td 35% / th 15% / td 35% */
+  const cell=(a,b)=>'<th>'+a+'</th><td>'+b+'</td>';
+  const rows=(pairs)=>{
+    let out='';
+    for(let i=0;i<pairs.length;i+=2){
+      out+='<tr>'+cell(pairs[i][0],pairs[i][1]);
+      out+=pairs[i+1]?cell(pairs[i+1][0],pairs[i+1][1]):'<th></th><td></td>';
+      out+='</tr>';
+    }
+    return out;
+  };
+  const redCells=[];
+  for(let i=0;i<RED.length;i+=3){
+    let tr='<tr>';
+    for(let j=i;j<i+3;j++){
+      const x=RED[j];
+      if(!x){ tr+='<th></th><td></td>'; continue; }
+      const v=r.red[x.n];
+      const s2=v==='没吃'?'<span class="rp-ok">没吃</span>':v==='偶尔少量'?'<span class="rp-warn">偶尔少量</span>':'<span class="rp-na">未记录</span>';
+      tr+='<th>'+x.n+' '+esc(x.name)+'</th><td>'+s2+'</td>';
+    }
+    redCells.push(tr+'</tr>');
+  }
+
+  return `<div class="rp">
+    <div class="rp-head">
+      <div>
+        <div class="rp-title">每日健康打卡报告</div>
+        <div class="rp-sub">${esc(DB.settings.name)} · ${rpDateCN(r.date)} ${wk(r.date)} · 第 ${idx} / ${cyc} 天</div>
+      </div>
+      <div class="rp-when">${r.done?'打卡时间　'+esc(r.doneAt||'—'):'状态　未提交打卡'}<br>连续打卡　${st} 天</div>
+    </div>
+
+    <div class="rp-kpi">
+      <div><b>${r.weight!==''&&r.weight!=null?esc(r.weight):'—'}</b><span>体重 kg</span></div>
+      <div><b>${h?h.toFixed(1):'—'}</b><span>睡眠 小时</span></div>
+      <div><b>${c.done}/${c.total}</b><span>表单完成</span></div>
+      <div><b>${s.score}</b><span>当日评分</span></div>
+      <div><b>${suppDone}/6</b><span>补剂时段</span></div>
+      <div><b>${some}</b><span>红灯触碰</span></div>
+    </div>
+
+    <div class="rp-sec">
+      <h3>一、晨起</h3>
+      <table class="rp-tb">
+        ${rows([
+          ['体重',rpV(r.weight,' kg')],['睡眠时长',h?(h.toFixed(1)+' 小时'):'<span class="rp-na">—</span>'],
+          ['入睡',rpV(r.sleep)],['清醒',rpV(r.wake)],
+          ['夜醒次数',rpV(r.nightWake)],['夜尿情况',rpV(r.nocturia)]
+        ])}
+        <tr><th>血压</th><td colspan="3">${bpTxt}</td></tr>
+      </table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>二、日间</h3>
+      <table class="rp-tb">
+        ${rows([
+          ['含麸质饮食',rpV(r.gluten)],['肠道菌群饮食',rpV(r.gutDiet)],
+          ['午睡',r.nap==='已午睡'?('已午睡 '+(napA||'')+(napB?'–'+napB:'')+(napDur?'（'+napDur+'）':'')):rpV(r.nap)],
+          ['运动',(r.exercise&&r.exercise.length?esc(r.exercise.join('、')):'<span class="rp-na">未记录</span>')+(r.exerciseNote?'　'+esc(r.exerciseNote):'')],
+          ['排便',rpV(r.bowel)+(r.bowelFreq?'（'+esc(r.bowelFreq)+'）':'')],['排气',rpV(r.gas)],
+          ['眼干',rpV(r.dryEye)],['饮水',rpV(r.water)+(r.waterMl?'　'+esc(r.waterMl)+' ml':'')],
+          ['甜食欲望',rpV(r.sweet)],['饮食红灯触碰',some?('<span class="rp-warn">'+some+' 项</span>'):'<span class="rp-ok">0 项</span>']
+        ])}
+      </table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>三、功能补剂（共 6 个时段）</h3>
+      <table class="rp-tb rp-tb-3">
+        <tr>${suppKeys.slice(0,3).map(k=>'<th>'+k[1]+'</th><td>'+rpYN(r.supp[k[0]])+'</td>').join('')}</tr>
+        <tr>${suppKeys.slice(3).map(k=>'<th>'+k[1]+'</th><td>'+rpYN(r.supp[k[0]])+'</td>').join('')}</tr>
+      </table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>四、晚上</h3>
+      <table class="rp-tb">${rows([['晚餐结束',rpV(r.dinnerEnd)],['上床睡觉',rpV(r.bedTime)]])}</table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>五、饮食红灯自查（原则：尽量不吃，偶尔少量）</h3>
+      <table class="rp-tb rp-tb-3">${redCells.join('')}</table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>六、加餐记录（≤ 全天热量 15%）</h3>
+      <table class="rp-tb">
+        ${rows([
+          ['上午 10 点',snTxt('m')],['下午 3 点',snTxt('a')],
+          ['睡前饿了',snTxt('n')],['其他',sn.other?esc(sn.other):'<span class="rp-na">无</span>'],
+          ['加餐总量',rpV(sn.total)],['低糖水果 200–350g',rpV(sn.fruit)],
+          ['坚果种子 15–20g',rpV(sn.nut)]
+        ])}
+      </table>
+    </div>
+
+    <div class="rp-sec">
+      <h3>七、备注 / 身体反馈</h3>
+      <div class="rp-note">${r.notes?esc(r.notes):'<span class="rp-na">无</span>'}</div>
+    </div>
+
+    <div class="rp-sign"><span>本人签字：________________</span><span>健康管理医生：________________</span></div>
+    <div class="rp-foot">
+      <span>数据为本人当日自填，供健康管理随访参考。</span>
+      <span>生成于 ${gen}</span>
+    </div>
+  </div>`;
+}
+function buildPrint(date){
+  const r=getRec(date||S.date,true);
+  $('#printroot').innerHTML=reportHTML(r);
+  return r;
+}
+/* 运行环境：微信内置浏览器不支持打印；iOS 打印后需另存 */
+const UA=navigator.userAgent||'';
+const IN_WX=/MicroMessenger/i.test(UA);
+const IS_IOS=/iP(hone|ad|od)/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function printHint(){
+  if(IN_WX) return '微信里无法保存 PDF。请先点右上角 <b style="font-weight:600;color:var(--ink2)">···</b> → <b style="font-weight:600;color:var(--ink2)">在浏览器打开</b>，再回来导出报告。';
+  if(IS_IOS) return '点「分享」→「打印」，在预览页用双指放大，再点分享 → <b style="font-weight:600;color:var(--ink2)">存储到文件</b>，即得到 PDF，可直接发给生命管理医生。';
+  return '在打开的打印窗口里，把「目标打印机」改为 <b style="font-weight:600;color:var(--ink2)">另存为 PDF / Save as PDF</b>，再点保存 —— 得到的就是当天完整打卡报告，可直接发给生命管理医生。';
+}
+function exportPDF(){
+  if(IN_WX){
+    openModal('请在浏览器中打开','微信内置浏览器不支持打印 / 保存 PDF',
+      '<div style="font-size:12.5px;line-height:1.8;color:var(--ink2);text-align:left">'+printHint()+'</div>'+
+      '<div class="m-actions" style="margin-top:14px"><button class="btn-primary" data-act="closeModal" style="width:100%">知道了</button></div>');
+    return;
+  }
+  const r=buildPrint(S.date);
+  const oldTitle=document.title;
+  document.title='健康打卡报告_'+r.date+'_'+DB.settings.name;
+  const restore=function(){
+    document.title=oldTitle;
+    window.removeEventListener('afterprint',restore);
+  };
+  window.addEventListener('afterprint',restore);
+  setTimeout(function(){
+    try{ window.print(); }catch(e){ alert('当前浏览器不支持直接打印，请用 Chrome 打开后再导出。'); }
+    setTimeout(restore,1500);
+  },80);
+}
+
+/* =========================================================
+   导入导出
+   ========================================================= */
+function download(name, text, type){
+  const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+function doExport(kind){
+  const d=new Date(); const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  if(kind==='json'){
+    download('老邱健康打卡_备份_'+stamp+'.json', JSON.stringify(DB,null,2), 'application/json');
+    return;
+  }
+  const head=['日期','星期','是否打卡','体重kg','收缩压','舒张压','脉率','入睡','清醒','睡眠小时','夜醒','夜尿','麸质','肠道饮食','午睡','午睡时长','运动','排便','排气','眼干','饮水','饮水量ml','甜食欲望','南非醉茄','复合B族','肠道5R早','肠道5R晚','SA100晨','SA100晚','晚餐结束','上床','红灯触碰数','加餐上午','加餐下午','加餐睡前','加餐其他','加餐总量','水果限量','坚果限量','备注'];
+  const rows=recs().map(r=>{
+    const h=sleepHours(r);
+    const a=isHM(r.napStart)?toMin(r.napStart):null, b=isHM(r.napEnd)?toMin(r.napEnd):null;
+    const napMins=(r.nap==='已午睡'&&a!=null&&b!=null)?((b-a)+1440)%1440:'';
+    return [
+      r.date, wk(r.date), r.done?'是':'否', r.weight,
+      (r.bp[0]||{}).sys||'', (r.bp[0]||{}).dia||'', (r.bp[0]||{}).pulse||'',
+      r.sleep,r.wake, h?h.toFixed(1):'',
+      r.nightWake,r.nocturia,r.gluten,r.gutDiet,r.nap,napMins,
+      (r.exercise||[]).join('/')+(r.exerciseNote?' '+r.exerciseNote:''),
+      r.bowel,r.gas,r.dryEye,r.water,r.waterMl,r.sweet,
+      r.supp.ash?'✓':'',r.supp.b?'✓':'',r.supp.r5m?'✓':'',r.supp.r5e?'✓':'',r.supp.saAm?'✓':'',r.supp.saPm?'✓':'',
+      r.dinnerEnd,r.bedTime,
+      Object.values(r.red).filter(v=>v==='some').length,
+      (r.snack.m||[]).join(' '),(r.snack.a||[]).join(' '),(r.snack.n||[]).join(' '),(r.snack.other||''),
+      r.snack.total,r.snack.fruit,r.snack.nut,
+      (r.notes||'').replace(/[\r\n]+/g,' ')
+    ].map(v=>{
+      const s=String(v==null?'':v);
+      return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+    }).join(',');
+  });
+  download('老邱健康打卡_记录_'+stamp+'.csv', '\ufeff'+head.join(',')+'\n'+rows.join('\n'), 'text/csv;charset=utf-8');
+}
+
+/* =========================================================
+   演示数据
+   ========================================================= */
+function seedDemo(){
+  const end=addDays(todayISO(),-1);
+  const exPool=['快走','力量训练','游泳','骑行','瑜伽拉伸'];
+  for(let i=19;i>=0;i--){
+    const d=addDays(end,-i);
+    if(DB.records[d]&&DB.records[d].done) continue;
+    const r=blank(d);
+    r.demo=true;
+    const k=19-i;
+    if(k%7===0) r.weight=(72.8-k*0.04).toFixed(1);
+    r.sleep=['23:10','23:40','22:50','23:25','22:40'][k%5];
+    r.wake=['06:30','06:50','07:10','06:20','06:45'][(k+2)%5];
+    r.nightWake=['0 次','1 次','1 次','2 次','0 次'][k%5];
+    r.nocturia=['0 次','1 次','0 次','0 次','1 次'][(k+1)%5];
+    r.gluten=k%8===5?'有':'无';
+    r.gutDiet=k%9===4?'否':'是';
+    r.nap=k%3===0?'未午睡':'已午睡';
+    if(r.nap==='已午睡'){ r.napStart='13:00'; r.napEnd=k%2?'13:40':'13:25'; }
+    r.exercise=[exPool[k%exPool.length]];
+    r.exerciseNote=k%2? '40 分钟' : '30 分钟';
+    r.bowel=k%6===3?'偏稀':'正常';
+    r.bowelFreq='1 次';
+    r.gas=['不变','偏多','不变','偏少'][k%4];
+    r.dryEye=k>11?'改善':'不变';
+    r.water=k%7===2?'未达标':'达标';
+    r.waterMl=r.water==='达标'?'2100':'1600';
+    r.sweet=['可有可无','不想吃','强烈','可有可无'][k%4];
+    r.supp={ash:true,b:k%10!==3,r5m:true,r5e:k%9!==4,saAm:k%11!==5,saPm:k%8!==6};
+    r.dinnerEnd=['19:00','19:20','18:50','19:30'][k%4];
+    r.bedTime=r.sleep;
+    for(let j=1;j<=9;j++) r.red[j]= (k%7===3 && (j===1||j===4)) ? '偶尔少量' : '没吃';
+    r.snack={m:['希腊酸奶＋蓝莓'],a:['原味杏仁15g＋苹果'],n:[],mOther:'',aOther:'',nOther:'',total:'达标',fruit:'达标',nut:'达标'};
+    if(k%5===4) r.snack.n=['小番茄或黄瓜条'];
+    if(k%4===2) r.snack.m=['未加餐'];
+    r.notes=k%6===0?'精神状态不错，午后不困。':'';
+    r.done=true; r.doneAt='21:'+(10+k%40); r.updatedAt=Date.now()-i*1000;
+    DB.records[d]=r;
+  }
+  persist();
+  setTimeout(()=>{ saveNow(); S.route='today'; render(); },420);
+  alert('已生成近 20 天演示数据，可随时在设置中清空。');
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+function init(){
+  const hash=location.hash.replace('#','');
+  if(['today','trend','history','guide','setting'].indexOf(hash)>=0) S.route=hash;
+  /* 每天首次打开就建好当天记录（自动带入基础值 / 沿用前一天），字段与统计保持一致 */
+  if(!DB.records[todayISO()]){ getRec(todayISO(),true); saveNow(); }
+  render();
+  wxBanner();
+}
+function wxBanner(){
+  let closed=false; try{ closed=!!sessionStorage.getItem('wxTipClosed'); }catch(e){}
+  if(!IN_WX || closed) return;
+  document.body.style.paddingTop='74px';
+  const d=document.createElement('div');
+  d.id='wxTip';
+  d.style.cssText='position:fixed;left:10px;right:10px;top:8px;z-index:200;background:#174D3E;color:#fff;'+
+    'border-radius:12px;padding:10px 38px 10px 13px;font-size:12px;line-height:1.6;box-shadow:0 8px 26px rgba(0,0,0,.22)';
+  d.innerHTML='<b style="font-weight:600">在浏览器打开更好用</b><br>点右上角 ··· → 在浏览器打开，才能保存 PDF 报告、把本页添加到主屏幕。'+
+    '<span id="wxClose" style="position:absolute;right:0;top:0;width:38px;height:100%;display:grid;place-items:center;font-size:19px;color:rgba(255,255,255,.75)">×</span>';
+  document.body.appendChild(d);
+  document.getElementById('wxClose').onclick=function(){
+    try{sessionStorage.setItem('wxTipClosed','1')}catch(e){}
+    document.body.style.paddingTop='';
+    d.remove();
+  };
+}
+window.addEventListener('hashchange',function(){
+  const h=location.hash.replace('#','');
+  if(['today','trend','history','guide','setting'].indexOf(h)>=0 && h!==S.route){
+    S.route=h; S.date=todayISO(); render(); window.scrollTo(0,0);
+  }
+});
+init();
+})();
+</script>
+</body>
+</html>
